@@ -54,7 +54,28 @@ namespace LARGERslicer.Components.Slicer
         public override void RemovedFromDocument(GH_Document document) { Async?.Cancel(); base.RemovedFromDocument(document); }
         public override void DocumentContextChanged(GH_Document document, GH_DocumentContext context) { if (context == GH_DocumentContext.Close) Async?.Cancel(); base.DocumentContextChanged(document, context); }
         public override bool Write(GH_IO.Serialization.GH_IWriter writer) { Async?.Write(writer); return base.Write(writer); }
-        public override bool Read(GH_IO.Serialization.GH_IReader reader) { _placed = true; Async?.Read(reader); return base.Read(reader); }
+        public override bool Read(GH_IO.Serialization.GH_IReader reader)
+        {
+            _placed = true; Async?.Read(reader);
+            // A file saved before the component got further inputs (added at the end) has fewer input chunks. Grasshopper
+            // would then report "Input parameter chunk is missing. Archive is corrupt" and show a dialog, although nothing is
+            // lost: the new inputs are taken off while the file is read and put back afterwards with their defaults.
+            int stored = 0;
+            while (reader.ChunkExists("param_input", stored)) stored++;
+            List<IGH_Param> added = null;
+            if (stored > 0 && stored < Params.Input.Count)
+            {
+                added = Params.Input.Skip(stored).ToList();
+                foreach (var a in added) Params.UnregisterInputParameter(a, false);
+            }
+            bool ok = base.Read(reader);
+            if (added != null)
+            {
+                foreach (var a in added) Params.RegisterInputParam(a);
+                Params.OnParametersChanged();
+            }
+            return ok;
+        }
         protected override void AppendAdditionalComponentMenuItems(System.Windows.Forms.ToolStripDropDown menu) { base.AppendAdditionalComponentMenuItems(menu); Async?.AppendMenu(menu); }
 
         private List<LARGERslicer.Components.OptionRow> _rows;
@@ -210,13 +231,23 @@ namespace LARGERslicer.Components.Slicer
         /// <summary>Tests and example builders: build every example unlocked (computes all eight at once).</summary>
         public static bool BuildAllUnlocked;
 
+        /// <summary>The section of the tab where the examples are.</summary>
+        public const string Section = "Quick Start";
+
         public QuickStartComponent()
-            : base("Quick Start", "Start",
-                  "Place this on the canvas to get eight complete, working examples, each in its own labelled group and all standing side by side on one print bed: 1 flat layers from the part to the file for the machine (G-code for the Ginger One, DXR for the Weber DXR, a small test print for a desktop printer), 2 non-planar layers along a guide surface, 3 multi-axis layers along a guide curve, 4 a part with an opening and wave infill, 5 angled layers, 6 Easy Slicer, 7 a head with layers that follow its surface on the Ginger One, played in Printer Simulation, 8 a vase with a surface pattern. Replace the demo parts with your own geometry.",
-                  SlicerIO.Category, SlicerIO.SubCategory) { }
+            : base("Quick Start - All Examples", "All",
+                  "Place this on the canvas to get all eight examples at once, each in its own labelled group and all standing side by side on one print bed (examples 2 to 8 are placed switched off, so it loads fast). For one example at a time take Example 1 to 8 of this section: they are easier to read. 1 flat layers from the part to the file for the machine (G-code for the Ginger One, DXR for the Weber DXR, a small test print for a desktop printer), 2 non-planar layers along a guide surface, 3 multi-axis layers along a guide curve, 4 a part with an opening and wave infill, 5 angled layers, 6 Easy Slicer, 7 a head with layers that follow its surface on the Ginger One, played in Printer Simulation, 8 a vase with a surface pattern.",
+                  SlicerIO.Category, Section) { }
+
+        /// <summary>One example only (Example 1 to 8 of the Quick Start section).</summary>
+        protected QuickStartComponent(string name, string nick, string description)
+            : base(name, nick, description, SlicerIO.Category, Section) { }
+
+        /// <summary>0 = all eight examples; 1 to 8 = only that example, with the settings above it.</summary>
+        protected virtual int Only => 0;
 
         public override Guid ComponentGuid => new Guid("5CC24A30-0D0B-4EDC-906E-F78FD264DAB3");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerQuickStartIcon.png", this);
         protected override void RegisterInputParams(GH_InputParamManager p) { }
         protected override void RegisterOutputParams(GH_OutputParamManager p) { }
@@ -297,8 +328,8 @@ namespace LARGERslicer.Components.Slicer
             var before = new HashSet<Guid>(doc.Objects.Select(o => o.InstanceGuid));
             Action<string, string, float> section = (title, about, y) => { write(title, -200, y - 300, 44); write(about, -200, y - 232, 16); sectionTops.Add(y0 + y - 300); };
             var yellow = System.Drawing.Color.FromArgb(255, 255, 250, 90);
-            write("LARGER.slicer", -980, -640, 72);
-            write("QUICK START  -  EIGHT EXAMPLES ON ONE PRINT BED\nLarge-format 3D printing as one continuous line, FH Muenster", -980, -540, 18);
+            write("LARGER.slicer", -1100, -640, 72);
+            write("QUICK START  -  EIGHT EXAMPLES ON ONE PRINT BED\nLarge-format 3D printing as one continuous line, FH Muenster", -1100, -540, 18);
             write("00. SETTINGS FOR ALL EXAMPLES", -200, -420, 44);
             write("Bead width and layer height drive everything else. Print Bed shows the bed in the Rhino viewport and checks that every path lies on it.", -200, -352, 16);
             var all = new List<GH_Component>();
@@ -332,8 +363,9 @@ namespace LARGERslicer.Components.Slicer
             note.Properties.Multiline = true;
             note.Properties.Wrap = true;
             note.CreateAttributes();
-            note.Attributes.Pivot = new System.Drawing.PointF(x0 - 980, y0 - 420);
-            note.Attributes.Bounds = new System.Drawing.RectangleF(x0 - 980, y0 - 420, 520, 640);
+            // left of the settings, clear of the Control Panel that is put on their left
+            note.Attributes.Pivot = new System.Drawing.PointF(x0 - 1100, y0 - 420);
+            note.Attributes.Bounds = new System.Drawing.RectangleF(x0 - 1100, y0 - 420, 520, 640);
             doc.AddObject(note, false);
 
             // ---- settings, shared by all examples
@@ -457,6 +489,35 @@ namespace LARGERslicer.Components.Slicer
                 return new IGH_DocumentObject[] { sr, sl, wa, pa, ro, le, ch };
             };
 
+            // a slider that runs the print from 0 (start) to 1 (end), placed under its simulation and left-aligned with it
+            Func<GH_Component, int, decimal, Grasshopper.Kernel.Special.GH_NumberSlider> poseSlider = (sim, input, value) =>
+            {
+                var sl = new Grasshopper.Kernel.Special.GH_NumberSlider();
+                sl.CreateAttributes();
+                sl.NickName = "Animation (0 = start, 1 = end)";
+                sl.Slider.Minimum = 0; sl.Slider.Maximum = 1; sl.Slider.DecimalPlaces = 4; // skirt and brim take the first per cent
+                sl.SetSliderValue(value);
+                sim.Attributes.ExpireLayout(); sim.Attributes.PerformLayout();
+                sl.Attributes.Pivot = new System.Drawing.PointF(sim.Attributes.Bounds.Left, sim.Attributes.Bounds.Bottom + 12);
+                doc.AddObject(sl, false);
+                sl.Attributes.ExpireLayout(); sl.Attributes.PerformLayout();
+                var b = sl.Attributes.Bounds;
+                sl.Attributes.Pivot = new System.Drawing.PointF(sl.Attributes.Pivot.X + (sim.Attributes.Bounds.Left - b.Left), sl.Attributes.Pivot.Y + (sim.Attributes.Bounds.Bottom + 12 - b.Top));
+                sl.Attributes.ExpireLayout(); sl.Attributes.PerformLayout();
+                sim.Params.Input[input].AddSource(sl);
+                return sl;
+            };
+            // the print played on the Ginger One (Printer Simulation without a Machine = Ginger One), with its slider
+            Func<IGH_Param, float, float, IGH_DocumentObject[]> gingerPlayer = (toolpath, dx, y) =>
+            {
+                var sim = (GH_Component)place(new PrinterSimulationComponent(), dx, y);
+                sim.Params.Input[1].AddSource(toolpath);
+                var sl = poseSlider(sim, 2, 0.5m);
+                all.Add(sim);
+                group("PRINTER SIMULATION ON THE GINGER ONE  -  move the slider or click Play", System.Drawing.Color.FromArgb(70, 240, 110, 20), new IGH_DocumentObject[] { sim, sl });
+                return new IGH_DocumentObject[] { sim, sl };
+            };
+
             float y2 = y1 + 780;
             section("02. NON-PLANAR LAYERS", "The layers follow a guide surface. The first layer lies flat on the bed, the last one follows the top of the part. Draw the guide surface over your part.", y2);
             Brep npPart, npGuide; NonPlanarDemo(new Point3d(190, 700, 0), out npPart, out npGuide);
@@ -469,6 +530,7 @@ namespace LARGERslicer.Components.Slicer
             var row2 = chain(y2, part2, guide2, 0, 1).ToList(); row2.Add(part2); row2.Add(guide2);
             hide.Add(part2);
             group("PART, GUIDE SURFACE AND SLICER", System.Drawing.Color.FromArgb(70, 255, 149, 0), row2.ToArray());
+            gingerPlayer(((GH_Component)row2[5]).Params.Output[0], 1720, y2 - 20);
 
             float y3 = y2 + 520;
             section("03. MULTI-AXIS LAYERS", "The layers stand square to a guide curve, for parts that grow along a bent axis (robot with tilting tool). Draw the axis of your part as the guide curve.", y3);
@@ -495,7 +557,7 @@ namespace LARGERslicer.Components.Slicer
                 if (program3.Params.Output.Count > 12) simulate3.Params.Input[0].AddSource(program3.Params.Output[12]);
                 var slider3 = new Grasshopper.Kernel.Special.GH_NumberSlider();
                 slider3.CreateAttributes();
-                slider3.NickName = "Simulation (0 = start, 1 = end)";
+                slider3.NickName = "Animation (0 = start, 1 = end)";
                 slider3.Slider.Minimum = 0; slider3.Slider.Maximum = 1; slider3.Slider.DecimalPlaces = 4; // skirt and brim take the first per cent
                 slider3.SetSliderValue(0.9m);
                 slider3.Attributes.Pivot = new System.Drawing.PointF(x0 + 1840, y0 + y3 + 20);
@@ -559,6 +621,7 @@ namespace LARGERslicer.Components.Slicer
             else { var wl4 = (Grasshopper.Kernel.Parameters.Param_Number)wave4.Params.Input[3]; wl4.PersistentData.Clear(); wl4.PersistentData.Append(new GH_Number(60)); }
             hide.Add(part4);
             group("PART AND SLICER WITH WAVE INFILL", System.Drawing.Color.FromArgb(70, 48, 176, 199), row4.ToArray());
+            gingerPlayer(((GH_Component)row4[4]).Params.Output[0], 1970, y4);
 
             float y5 = y4 + 520;
             section("05. ANGLED LAYERS", "Slice with Angle 45: this block leans 55 degrees, more than a bead can overhang in flat layers. With leaning layers every bead rests on the one below. Needs a robot or a tilted bed.", y5);
@@ -569,6 +632,22 @@ namespace LARGERslicer.Components.Slicer
             var row5 = flatChain(y5, part5, null, 45).ToList(); row5.Add(part5);
             hide.Add(part5);
             group("PART AND SLICER WITH ANGLE 45", System.Drawing.Color.FromArgb(70, 230, 90, 140), row5.ToArray());
+            // leaning layers need a tool that leans: the robot of the FH Muenster cell plays them
+            {
+                var lead5 = (GH_Component)row5[4];
+                var program5 = (GH_Component)place(new LARGERslicer.Components.Robot.RobotProgramComponent(), 1900, y5 - 20);
+                program5.Params.Input[0].AddSource(lead5.Params.Output[0]);
+                var cell5 = relay(cellC.Params.Output[0], "Robot Cell", 1700, y5 + 80);
+                program5.Params.Input[1].AddSource(cell5);
+                { var pn = program5.Params.Input[3] as Grasshopper.Kernel.Parameters.Param_String; if (pn != null) { pn.PersistentData.Clear(); pn.PersistentData.Append(new GH_String("Angled")); } }
+                // the tool turned a quarter: with the layers leaning 45 degrees the wrist stays in its range (tested: 0 and 180 degrees do not reach)
+                { var tn = program5.Params.Input[2] as Grasshopper.Kernel.Parameters.Param_Number; if (tn != null) { tn.PersistentData.Clear(); tn.PersistentData.Append(new GH_Number(90)); } }
+                var simulate5 = (GH_Component)place(new LARGERslicer.Components.Robot.RobotSimulationComponent(), 2440, y5 - 20);
+                if (program5.Params.Output.Count > 12) simulate5.Params.Input[0].AddSource(program5.Params.Output[12]);
+                var slider5 = poseSlider(simulate5, 1, 0.5m);
+                all.Add(program5); all.Add(simulate5);
+                group("ROBOT SIMULATION OF THE ANGLED PRINT  -  move the slider or click Play on the component", System.Drawing.Color.FromArgb(70, 240, 110, 20), new IGH_DocumentObject[] { cell5, program5, simulate5, slider5 });
+            }
 
             float y6 = y5 + 520;
             section("06. EASY SLICER  -  ONE COMPONENT", "The whole chain in one block, here a vase printed as a spiral. Choose nozzle, walls, infill, solid layers, angle and brim in the rows under it, then connect Toolpath to an output.", y6);
@@ -588,12 +667,13 @@ namespace LARGERslicer.Components.Slicer
             all.Add(easy); all.Add(check6);
             hide.Add(part6);
             group("EASY SLICER  -  click the rows to change nozzle, infill, walls, angle", System.Drawing.Color.FromArgb(70, 90, 160, 90), new IGH_DocumentObject[] { part6, easy, check6 });
+            gingerPlayer(easy.Params.Output[0], 1000, y6);
 
             // ---- 7 non-planar head (Ginger One): layers that follow the surface, as the head of 2024
             // Easy Slicer is a tall block (all its rows): the next section starts below it
             easy.Attributes.ExpireLayout(); easy.Attributes.PerformLayout();
             float y7 = Math.Max(y6 + 520, easy.Attributes.Bounds.Bottom - y0 + 360);
-            section("07. NON-PLANAR HEAD  -  GINGER ADDITIVE · GINGER ONE (KLIPPER)", "A head sliced along its own surface, as the head of 2024 (Slice: Follow the surface): rings from the neck to the crown, under the chin as well, the nozzle vertical, one spiral; each lap gets the material of the vertical gap to the lap below (the skin where it steps sideways at the crown). Printer Simulation plays the print on the Ginger One: click Play.", y7);
+            section("07. NON-PLANAR HEAD  -  GINGER ADDITIVE · GINGER ONE (MARLIN)", "A head sliced along its own surface, as the head of 2024 (Slice: Follow the surface): rings from the neck to the crown, under the chin as well, the nozzle vertical, one spiral; each lap gets the material of the vertical gap to the lap below (the skin where it steps sideways at the crown). Printer Simulation plays the print on the Ginger One: click Play.", y7);
             var part7 = (Grasshopper.Kernel.Parameters.Param_Brep)place(new Grasshopper.Kernel.Parameters.Param_Brep(), -60, y7);
             part7.NickName = "Head";
             Brep demo7 = DemoParts.Head(new Point3d(480, 470, 0));
@@ -601,7 +681,7 @@ namespace LARGERslicer.Components.Slicer
             // its own settings, as the head of 2024: bead 4, layer 1.75, first layer 0.9 mm at 25 mm/s, the
             // small crown rings may slow down far (Min Speed 0.2 mm/s) so every lap gets its cooling time
             var settings7 = (GH_Component)place(new PrintSettingsComponent(), 90, y7 - 20);
-            // no Machine Profile: Machine G-code writes with the profile of its machine (the Ginger One with Klipper takes volume)
+            // no Machine Profile: Machine G-code writes with the profile of its machine (Ginger One with Marlin: the Ginger E factor)
             Action<int, double> set7 = (i, v) => { var pn = settings7.Params.Input[i] as Grasshopper.Kernel.Parameters.Param_Number; if (pn != null) { pn.PersistentData.Clear(); pn.PersistentData.Append(new GH_Number(v)); } };
             set7(0, 4); set7(1, 1.75); set7(2, 20); set7(4, 0); set7(8, 0.2); set7(13, 0.9); set7(15, 25);
             IGH_Param s7 = settings7.Params.Output[0];
@@ -626,7 +706,7 @@ namespace LARGERslicer.Components.Slicer
             var np7 = (GH_Component)place(new NonPlanarCheckComponent(), 1440, y7 + 460);
             np7.Params.Input[0].AddSource(lead7.Params.Output[0]);
             var machine7 = (GH_Component)place(new MachineComponent(), 1160, y7 + 330);
-            setInt(machine7.Params.Input[0], 2); // Ginger Additive · Ginger One (Klipper)
+            setInt(machine7.Params.Input[0], 0); // Ginger Additive · Ginger One (Marlin), the firmware of the FH Muenster Ginger; Klipper: choose it on Machine
             var gcode7 = (GH_Component)place(new MachineGCodeComponent(), 1440, y7);
             gcode7.Params.Input[0].AddSource(lead7.Params.Output[0]); gcode7.Params.Input[1].AddSource(machine7.Params.Output[0]);
             var sim7 = (GH_Component)place(new PrinterSimulationComponent(), 1720, y7);
@@ -639,7 +719,8 @@ namespace LARGERslicer.Components.Slicer
             hide.Add(machine7); hide.Add(gcode7); hide.Add(np7);
             hide.Add(slice7); hide.Add(walls7); hide.Add(path7);
             group("HEAD SLICED ALONG ITS SURFACE, ONE SPIRAL, CHECKS  -  own settings as the head of 2024; then 'Save G-code' on Machine G-code", System.Drawing.Color.FromArgb(70, 90, 140, 200), new IGH_DocumentObject[] { part7, settings7, slice7, walls7, path7, lead7, check7, np7, machine7, gcode7 });
-            group("PRINTER SIMULATION  -  click Play, or drag Pose", System.Drawing.Color.FromArgb(70, 240, 110, 20), new IGH_DocumentObject[] { sim7 });
+            var slider7 = poseSlider(sim7, 2, 0.5m);
+            group("PRINTER SIMULATION  -  move the slider or click Play", System.Drawing.Color.FromArgb(70, 240, 110, 20), new IGH_DocumentObject[] { sim7, slider7 });
 
             // ---- 8 surface pattern: a vase with waves in its wall
             float y8 = y7 + 1020;
@@ -669,6 +750,7 @@ namespace LARGERslicer.Components.Slicer
             all.Add(slice8); all.Add(walls8); all.Add(path8); all.Add(pattern8); all.Add(lead8); all.Add(check8);
             hide.Add(part8); hide.Add(slice8); hide.Add(walls8); hide.Add(path8); hide.Add(pattern8);
             group("VASE, SLICER AND SURFACE PATTERN  -  try Knit, Ribs or Loops in the Pattern row", System.Drawing.Color.FromArgb(70, 200, 120, 60), new IGH_DocumentObject[] { part8, s8, slice8, walls8, path8, pattern8, lead8, check8 });
+            gingerPlayer(lead8.Params.Output[0], 1960, y8);
 
             // one name for all files of this part
             var jobName = new Grasshopper.Kernel.Special.GH_Panel { NickName = "Part name" };
@@ -688,7 +770,7 @@ namespace LARGERslicer.Components.Slicer
             if (program.Params.Output.Count > 12) simulate.Params.Input[0].AddSource(program.Params.Output[12]);
             var simSlider = new Grasshopper.Kernel.Special.GH_NumberSlider();
             simSlider.CreateAttributes();
-            simSlider.NickName = "Simulation (0 = start, 1 = end)";
+            simSlider.NickName = "Animation (0 = start, 1 = end)";
             simSlider.Slider.Minimum = 0; simSlider.Slider.Maximum = 1; simSlider.Slider.DecimalPlaces = 4; // skirt and brim take the first per cent
             simSlider.SetSliderValue(0.5m);
             simSlider.Attributes.Pivot = new System.Drawing.PointF(x0 + 2810, y0 + y1 + 800);
@@ -748,6 +830,15 @@ namespace LARGERslicer.Components.Slicer
                 }
             }
 
+            // one example only: the settings and that example are kept, the other examples are taken off again,
+            // and the example moves up under the settings, so the canvas holds one clear chain
+            if (Only > 0)
+            {
+                KeepOnly(doc, before, groupObjects, sectionTops, Only);
+                doc.RemoveObject(this, false);
+                return;
+            }
+
             // examples 02 to 08 stay locked until they are wanted: only example 01 computes when Quick Start is placed
             if (!BuildAllUnlocked)
             {
@@ -774,6 +865,175 @@ namespace LARGERslicer.Components.Slicer
 
             doc.RemoveObject(this, false);
         }
+
+        /// <summary>
+        /// Keeps the chain of example 'only' and nothing else: its own groups and title, and what its components take
+        /// their data from (the print settings when it uses them, the robot cell of example 1 for example 3). The general
+        /// block (title, instructions, print bed, the other examples) is taken off again. The chain starts where the
+        /// component was placed; what it takes from elsewhere stands on its left (settings) or right (robot cell).
+        /// </summary>
+        private void KeepOnly(GH_Document doc, HashSet<Guid> before, List<Tuple<int, string, Grasshopper.Kernel.Special.GH_Group>> groupObjects, List<float> tops, int only)
+        {
+            // which example each group belongs to, by the group itself (several examples have groups of the same title)
+            var byGroup = groupObjects.GroupBy(t => t.Item3.InstanceGuid).ToDictionary(x => x.Key, x => x.First());
+            Func<Grasshopper.Kernel.Special.GH_Group, Tuple<int, string, Grasshopper.Kernel.Special.GH_Group>> entryOf = g => byGroup.TryGetValue(g.InstanceGuid, out var e) ? e : null;
+            Func<int, string, int> exampleOf = (k, title) => title.StartsWith("ROBOT SIMULATION  -  move the slider") || title.StartsWith("PART NAME") ? 1 : k;
+            float settingsEnd = tops.Count > 0 ? tops[0] : float.MaxValue;
+            float bandTop = only - 1 < tops.Count ? tops[only - 1] : float.MaxValue;
+            float bandEnd = only < tops.Count ? tops[only] : float.MaxValue;
+            var keep = new HashSet<Guid>();
+            var ownGroups = new List<Grasshopper.Kernel.Special.GH_Group>();
+            foreach (var g in doc.Objects.OfType<Grasshopper.Kernel.Special.GH_Group>())
+            {
+                if (before.Contains(g.InstanceGuid)) continue;
+                var entry = entryOf(g);
+                if (entry == null || exampleOf(entry.Item1, entry.Item2) != only) continue;
+                ownGroups.Add(g); keep.Add(g.InstanceGuid);
+                foreach (var id in g.ObjectIDs) keep.Add(id);
+            }
+            // members of the groups of the other examples (example 1 puts its robot simulation further down)
+            var others = new HashSet<Guid>();
+            foreach (var g in doc.Objects.OfType<Grasshopper.Kernel.Special.GH_Group>())
+            {
+                var entry = entryOf(g);
+                if (entry != null && exampleOf(entry.Item1, entry.Item2) != only) foreach (var id in g.ObjectIDs) others.Add(id);
+            }
+            // everything else that stands in the band of the example (its title, relays, notes)
+            foreach (var o in doc.Objects)
+            {
+                if (before.Contains(o.InstanceGuid) || ReferenceEquals(o, this) || o is Grasshopper.Kernel.Special.GH_Group || others.Contains(o.InstanceGuid)) continue;
+                float y = o.Attributes.Pivot.Y;
+                if (y >= bandTop && y < bandEnd) keep.Add(o.InstanceGuid);
+            }
+            // whatever the kept components take their data from
+            var pulled = new HashSet<Guid>();
+            for (bool more = true; more;)
+            {
+                more = false;
+                foreach (var o in doc.Objects.Where(x => keep.Contains(x.InstanceGuid)).ToList())
+                {
+                    var inputs = o is IGH_Component c ? c.Params.Input.Cast<IGH_Param>() : o is IGH_Param pp ? new[] { pp } : Enumerable.Empty<IGH_Param>();
+                    foreach (var src in inputs.SelectMany(i => i.Sources))
+                    {
+                        var owner = src.Attributes?.GetTopLevel?.DocObject ?? src;
+                        if (owner == null || keep.Contains(owner.InstanceGuid)) continue;
+                        keep.Add(owner.InstanceGuid); pulled.Add(owner.InstanceGuid); more = true;
+                    }
+                }
+            }
+            doc.RemoveObjects(doc.Objects.Where(o => !before.Contains(o.InstanceGuid) && !ReferenceEquals(o, this) && !keep.Contains(o.InstanceGuid)).ToList(), false);
+
+            // Control Panel and Result belong to the main group only; in every group they made all groups of the
+            // example the same size, one over the other, with their titles on top of each other
+            if (ownGroups.Count > 1)
+            {
+                var main = ownGroups.OrderByDescending(g => g.ObjectIDs.Count).First();
+                foreach (var g in ownGroups.Where(g => !ReferenceEquals(g, main)))
+                    foreach (var id in g.ObjectIDs.ToList())
+                    {
+                        if (doc.FindObject(id, true) is IGH_DocumentObject o && (o is ControlPanelComponent || o is ResultComponent)) g.RemoveObject(id);
+                        // the rest is in the main group too, so Control Panel and Result still see it (Play, Save)
+                        else if (!main.ObjectIDs.Contains(id)) main.AddObject(id);
+                    }
+            }
+
+            var kept = doc.Objects.Where(o => keep.Contains(o.InstanceGuid) && !(o is Grasshopper.Kernel.Special.GH_Group)).ToList();
+            foreach (var o in kept) { o.Attributes.ExpireLayout(); o.Attributes.PerformLayout(); }
+            var chain = kept.Where(o => !pulled.Contains(o.InstanceGuid)).ToList();
+            var settingsPart = kept.Where(o => pulled.Contains(o.InstanceGuid) && o.Attributes.Pivot.Y < settingsEnd).ToList();
+            var otherPart = kept.Where(o => pulled.Contains(o.InstanceGuid) && o.Attributes.Pivot.Y >= settingsEnd).ToList();
+            if (chain.Count == 0) return;
+            Action<List<IGH_DocumentObject>, float, float> moveTo = (list, left, top) =>
+            {
+                if (list.Count == 0) return;
+                float dx = left - list.Min(o => o.Attributes.Bounds.Left), dy = top - list.Min(o => o.Attributes.Bounds.Top);
+                foreach (var o in list) { var p = o.Attributes.Pivot; o.Attributes.Pivot = new System.Drawing.PointF(p.X + dx, p.Y + dy); o.Attributes.ExpireLayout(); o.Attributes.PerformLayout(); }
+            };
+            // the chain where the component was placed, the settings it uses on its left, a borrowed robot cell on its right
+            var at = Attributes.Pivot;
+            float settingsWidth = settingsPart.Count == 0 ? 0 : settingsPart.Max(o => o.Attributes.Bounds.Right) - settingsPart.Min(o => o.Attributes.Bounds.Left);
+            moveTo(chain, at.X + (settingsPart.Count > 0 ? settingsWidth + 200 : 0), at.Y);
+            float chainTop = chain.Min(o => o.Attributes.Bounds.Top), chainLeft = chain.Min(o => o.Attributes.Bounds.Left), chainRight = chain.Max(o => o.Attributes.Bounds.Right);
+            float firstGroupTop = ownGroups.Count == 0 ? chainTop : chain.Where(o => ownGroups.Any(g => g.ObjectIDs.Contains(o.InstanceGuid))).Select(o => o.Attributes.Bounds.Top).DefaultIfEmpty(chainTop).Min();
+            moveTo(settingsPart, at.X, firstGroupTop);
+            moveTo(otherPart, chainRight + 200, firstGroupTop);
+            Action<List<IGH_DocumentObject>, string, System.Drawing.Color> wrap = (list, title, colour) =>
+            {
+                if (list.Count == 0) return;
+                var g = new Grasshopper.Kernel.Special.GH_Group { NickName = title, Colour = colour };
+                g.CreateAttributes(); doc.AddObject(g, false);
+                foreach (var o in list) g.AddObject(o.InstanceGuid);
+            };
+            wrap(settingsPart, "PRINT SETTINGS  -  bead width and layer height drive everything else", System.Drawing.Color.FromArgb(70, 120, 130, 145));
+            wrap(otherPart, "ROBOT CELL  -  the cell of the FH Muenster: robot, AE20 extruder, fence", System.Drawing.Color.FromArgb(70, 210, 63, 69));
+            foreach (var g in doc.Objects.OfType<Grasshopper.Kernel.Special.GH_Group>()) g.ExpireCaches();
+        }
+    }
+
+    /// <summary>The examples of Quick Start, one component each: it places its example with the settings and removes itself.</summary>
+    public class QuickStartExample1 : QuickStartComponent
+    {
+        public QuickStartExample1() : base("Example 1 - Flat Layers to the Machine", "Ex 1", "Place it on the canvas: flat layers from a part to the file for the machine, G-code for the Ginger One, DXR for a robot with the Weber DXR, a small test print for a desktop printer. With the print settings and the print bed. Replace the demo part with your own.") { }
+        protected override int Only => 1;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample1Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E01");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample2 : QuickStartComponent
+    {
+        public QuickStartExample2() : base("Example 2 - Non-Planar Layers", "Ex 2", "Place it on the canvas: non-planar layers that bend along a guide surface, printed by a robot with the tool square to the layers.") { }
+        protected override int Only => 2;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample2Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E02");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample3 : QuickStartComponent
+    {
+        public QuickStartExample3() : base("Example 3 - Multi-Axis Layers", "Ex 3", "Place it on the canvas: multi-axis layers square to a guide curve, for parts that grow along a bent axis, with the robot simulation.") { }
+        protected override int Only => 3;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample3Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E03");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample4 : QuickStartComponent
+    {
+        public QuickStartExample4() : base("Example 4 - Opening and Wave Infill", "Ex 4", "Place it on the canvas: a part with an opening and wave infill, all printed as one line.") { }
+        protected override int Only => 4;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample4Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E04");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample5 : QuickStartComponent
+    {
+        public QuickStartExample5() : base("Example 5 - Angled Layers", "Ex 5", "Place it on the canvas: layers at 45 degrees, for overhangs and roofs without support.") { }
+        protected override int Only => 5;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample5Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E05");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample6 : QuickStartComponent
+    {
+        public QuickStartExample6() : base("Example 6 - Easy Slicer", "Ex 6", "Place it on the canvas: Easy Slicer, the whole chain in one component.") { }
+        protected override int Only => 6;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample6Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E06");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample7 : QuickStartComponent
+    {
+        public QuickStartExample7() : base("Example 7 - Head, Non-Planar (Ginger One)", "Ex 7", "Place it on the canvas: a head with layers that follow its surface, one spiral, as the head of 2024, played on the Ginger One in Printer Simulation.") { }
+        protected override int Only => 7;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample7Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E07");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+    }
+    public class QuickStartExample8 : QuickStartComponent
+    {
+        public QuickStartExample8() : base("Example 8 - Vase with Surface Pattern", "Ex 8", "Place it on the canvas: a vase with a texture in its wall (Surface Pattern: knit, ribs, waves, loops).") { }
+        protected override int Only => 8;
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("QuickStartExample8Icon.png", this);
+        public override Guid ComponentGuid => new Guid("C1E4D2A0-7B31-4F6A-9C11-0A1B2C3D4E08");
+        public override GH_Exposure Exposure => GH_Exposure.primary;
     }
 
     // ============================================================== 0b open interface
@@ -784,7 +1044,8 @@ namespace LARGERslicer.Components.Slicer
                   "Opens layers up as plain curves, one branch per layer. Use it to try your own pattern in a script or with standard Grasshopper components, then turn the result back into layers with Curves to Layers.") { }
 
         public override Guid ComponentGuid => new Guid("85370F11-452C-4324-BEBE-FBB9A6C3EC29");
-        public override GH_Exposure Exposure => GH_Exposure.septenary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override string SubCategory => "Curves";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerOpenIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -838,7 +1099,8 @@ namespace LARGERslicer.Components.Slicer
                   "Turns your own curves into layers, one branch per layer. Everything after it (Continuous Path, Round Corners, Extrusion ...) then works on your pattern. Closed curves are printed as loops, open curves back and forth.") { }
 
         public override Guid ComponentGuid => new Guid("94691320-4B3D-4C27-9CE4-83CBAAE545AD");
-        public override GH_Exposure Exposure => GH_Exposure.septenary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override string SubCategory => "Curves";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerCurvesToLayersIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -923,7 +1185,7 @@ namespace LARGERslicer.Components.Slicer
                   "Bead width, layer height, speed and quality for all slicer components. Preview = fast and coarse, without rounding.") { }
 
         public override Guid ComponentGuid => new Guid("EC73D6C2-DE66-465F-ACAB-F7D5861F7489");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerSettingsIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -944,12 +1206,14 @@ namespace LARGERslicer.Components.Slicer
             p.AddNumberParameter("First Layer Height", "H1", "Height of the first layer (mm): the nozzle runs this high above the bed, so the first bead is not pressed into it. 0 = the layer height", GH_ParamAccess.item, 0.0);
             p.AddIntegerParameter("Nozzle Preset", "Nz", "The nozzle that is screwed in; it sets bead width (mm) and layer height (mm). 0 = own values from Bead Width and Layer Height:\n" + string.Join("\n", Nozzles.Names.Select((n, i) => i + " = " + n)), GH_ParamAccess.item, 0);
             p.AddNumberParameter("First Layer Speed", "V1", "Speed of the first layer, in mm/s, for adhesion (the Ginger prints it at about 25 mm/s). 0 = the same as Speed", GH_ParamAccess.item, 0.0);
+            p.AddIntegerParameter("Installed Nozzle", "IN", "The nozzle that is installed on the machine now, as a tool in a tool changer. It does not change bead width or layer height (the Nozzle Preset does); it warns when the bead does not suit it, Path Check reports beads it cannot lay, and solid fills lay no bead narrower than it where they close gaps:\n" + string.Join("\n", Nozzles.InstalledNames.Select((n, i) => i + " = " + n)), GH_ParamAccess.item, 0);
             p[11].Optional = true;
         }
 
         protected override void CreateAutoInputs(GH_Document doc)
         {
             AddValueList(doc, 14, "Nozzle", Nozzles.Names);
+            AddValueList(doc, 16, "Installed Nozzle", Nozzles.InstalledNames);
             AddSlider(doc, 13, "First Layer", 0, 10, 0, 1, "mm", new double[] { 0, 1, 2, 3, 4, 5 });
             AddSlider(doc, 0, "Bead Width", 1m, 40m, 5m, 1, "mm", new double[] { 3, 4, 5, 6, 8, 10, 12, 15, 20 });
             AddSlider(doc, 1, "Layer Height", 0.5m, 20m, 2m, 1, "mm", new double[] { 1, 1.5, 2, 2.5, 3, 4, 5 });
@@ -980,12 +1244,16 @@ namespace LARGERslicer.Components.Slicer
             if (Params.Input.Count > 12) { da.GetData(12, ref s.Density); if (s.Density <= 0) s.Density = 1.25; }
             if (Params.Input.Count > 13) { da.GetData(13, ref s.FirstLayerHeight); s.FirstLayerHeight = Math.Max(0, s.FirstLayerHeight); }
             if (Params.Input.Count > 15) { double v1 = 0; da.GetData(15, ref v1); s.FirstLayerSpeed = v1 > 0 ? SpeedUnits.ToMmPerMin(this, false, v1) : 0; } // added after speeds became mm/s: always mm/s
-            int nozzle = 0;
-            if (Params.Input.Count > 14 && da.GetData(14, ref nozzle) && nozzle > 0)
+            int nozzle = 0, installed = 0;
+            bool preset = Params.Input.Count > 14 && da.GetData(14, ref nozzle) && nozzle > 0;
+            if (preset) AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, Nozzles.Apply(s, nozzle));
+            if (Params.Input.Count > 16 && da.GetData(16, ref installed) && installed > 0)
             {
-                AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, Nozzles.Apply(s, nozzle));
-                foreach (var note in Nozzles.Check(s.Nozzle, s.NozzleShape, s.BeadWidth, s.LayerHeight)) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, note);
+                string note = Nozzles.Install(s, installed);
+                if (note != null) AddRuntimeMessage(note.StartsWith("The Nozzle Preset") ? GH_RuntimeMessageLevel.Warning : GH_RuntimeMessageLevel.Remark, note);
             }
+            if (preset || installed > 0)
+                foreach (var note in Nozzles.Check(s.Nozzle, s.NozzleShape, s.BeadWidth, s.LayerHeight)) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, note);
             if (s.Machine.FilamentDiameter <= 0 && s.FilamentDiameter > 0)
             {
                 s.Machine.FilamentDiameter = s.FilamentDiameter;
@@ -1023,10 +1291,10 @@ namespace LARGERslicer.Components.Slicer
     {
         public DesignRulesComponent()
             : base("Design Rules", "Rules",
-                  "Before you model: what the bead width and the nozzle allow. Layer height range, overlap, how thick to model a wall of two beads (CO90 for layers square to it, CO45 for layers crossing it at 45 degrees), the layer width for a finished wall thickness at 45 degrees (LW45), corner radius, start and end feature. From the CEAD sheets 'Angled printing (45 deg) design process' and 'Nozzle size and layer width' and the Ginger handbook of the FH Muenster.") { }
+                  "Before you model: what the bead width and the nozzle allow. Layer height range, overlap, how thick to model a wall of two beads (Wall Thickness for layers square to it, Wall Thickness 45 for layers crossing it at 45 degrees; CEAD: CO90, CO45), the bead width for a finished wall thickness at 45 degrees (Bead Width 45; CEAD: LW45), corner radius, start and end feature. From the CEAD sheets 'Angled printing (45 deg) design process' and 'Nozzle size and layer width' and the Ginger handbook of the FH Muenster.") { }
 
         public override Guid ComponentGuid => new Guid("4B8E2C71-9D35-4F0A-B6E2-7C1D9A3F5E08");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerDesignRulesIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1037,7 +1305,7 @@ namespace LARGERslicer.Components.Slicer
             p.AddNumberParameter("Overlap", "OL", "Overlap of two beads side by side (mm). 0 = the middle of the recommended range (5 to 10 % of the bead width)", GH_ParamAccess.item, 0.0);
             p.AddNumberParameter("Finish Thickness", "t", "Optional: the wall thickness the finished part needs (mm). Gives the layer width for 45-degree printing", GH_ParamAccess.item, 0.0);
             p.AddNumberParameter("Milling", "Mill", "Optional: how much is milled away from that wall afterwards (mm). CEAD recommends 5", GH_ParamAccess.item, 0.0);
-            p.AddGenericParameter("Settings", "S", "Optional: Print Settings. Then bead width, layer height, nozzle and overlap are taken from them, so CO90 is exactly what Walls prints", GH_ParamAccess.item);
+            p.AddGenericParameter("Settings", "S", "Optional: Print Settings. Then bead width, layer height, nozzle and overlap are taken from them, so Wall Thickness is exactly what Walls prints", GH_ParamAccess.item);
             p[6].Optional = true;
         }
 
@@ -1045,9 +1313,9 @@ namespace LARGERslicer.Components.Slicer
         {
             p.AddBooleanParameter("OK", "OK", "True if bead width, nozzle and layer height fit together", GH_ParamAccess.item);
             p.AddTextParameter("Report", "R", "The rules with your numbers", GH_ParamAccess.list);
-            p.AddNumberParameter("CO90", "CO90", "Model a wall of two beads this thick where the layers stand square to it (mm)", GH_ParamAccess.item);
-            p.AddNumberParameter("CO45", "CO45", "Model a wall of two beads this thick where the layers cross it at 45 degrees (mm)", GH_ParamAccess.item);
-            p.AddNumberParameter("LW45", "LW45", "Layer width for the finished wall thickness at 45 degrees (mm); 0 without a finish thickness", GH_ParamAccess.item);
+            p.AddNumberParameter("Wall Thickness", "Wall", "Model a wall of two beads this thick where the layers stand square to it, as in normal flat printing (mm). CEAD calls it CO90: CAD offset at 90 degrees = 2 x bead width - overlap", GH_ParamAccess.item);
+            p.AddNumberParameter("Wall Thickness 45", "Wall 45", "Model a wall of two beads this thick where the layers cross it at 45 degrees, as in angled printing (mm). CEAD calls it CO45: CAD offset at 45 degrees = 0.707 x (2 x bead width - overlap)", GH_ParamAccess.item);
+            p.AddNumberParameter("Bead Width 45", "Bead 45", "Angled printing: the bead width that gives the Finish Thickness when the layers lean 45 degrees, milling included (mm); 0 without a Finish Thickness. CEAD calls it LW45: layer width at 45 degrees = 1.41 x (finish thickness - milling)", GH_ParamAccess.item);
             p.AddIntervalParameter("Layer Range", "HR", "Layer heights the nozzle allows (mm)", GH_ParamAccess.item);
         }
 
@@ -1064,9 +1332,9 @@ namespace LARGERslicer.Components.Slicer
             }
             if (w <= 0) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "Bead Width must be greater than 0."); return; }
             var r = DesignRules.Evaluate(w, n, h, ol, t, mill);
-            if (st == null) r.Report.Add(Inv.F($"Walls prints with the overlap of Print Settings (15 % by default): two walls of {w:0.##} mm are {2 * w - 0.15 * w:0.##} mm thick there. Connect Settings to get CO90 for exactly what is printed."));
+            if (st == null) r.Report.Add(Inv.F($"Walls prints with the overlap of Print Settings (15 % by default): two walls of {w:0.##} mm are {2 * w - 0.15 * w:0.##} mm thick there. Connect Settings to get the Wall Thickness for exactly what is printed."));
             if (!r.Ok) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, r.Report.Find(l => l.Contains("TOO")) ?? "See Report.");
-            Message = $"CO90 {r.CO90:0.#} / CO45 {r.CO45:0.#}";
+            Message = $"wall {r.CO90:0.#} / at 45°: {r.CO45:0.#} mm";
             da.SetData(0, r.Ok); da.SetDataList(1, r.Report); da.SetData(2, r.CO90); da.SetData(3, r.CO45); da.SetData(4, r.LW45);
             da.SetData(5, new Interval(r.LayerMin, r.LayerMax));
         }
@@ -1080,7 +1348,7 @@ namespace LARGERslicer.Components.Slicer
                   "Describes how your printer wants the extrusion values. Pick a starting point and change the numbers to calibrate it: Factor scales every value, First Layer Factor only the first layer. Connect it to Print Settings. The Weber and Ginger presets use the values of the FH Muenster definition; check them on your machine.") { }
 
         public override Guid ComponentGuid => new Guid("9F2AB030-5375-43C2-ADEE-84F63E5D8EE6");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerMachineIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1148,7 +1416,7 @@ namespace LARGERslicer.Components.Slicer
                   "Cuts any geometry (open or closed Breps, surfaces, SubDs, meshes) into layers. Planar by default; set an angle for angled printing (e.g. 45 degrees). Connect a guide surface for non-planar layers or a guide curve for multi-axis printing along a bent axis.") { }
 
         public override Guid ComponentGuid => new Guid("0EC13A81-79E9-437A-88E4-103796F5B31F");
-        public override GH_Exposure Exposure => GH_Exposure.secondary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerSliceIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1305,7 +1573,7 @@ namespace LARGERslicer.Components.Slicer
                   "Turns the model contour into wall paths. Position decides whether the bead lies inside your geometry (default), is centred on it, or lies outside. Further walls follow at bead spacing (bead width x (1 - overlap)).") { }
 
         public override Guid ComponentGuid => new Guid("48764F79-F830-4CF8-8F8B-9B2928110004");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWallsIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1369,7 +1637,7 @@ namespace LARGERslicer.Components.Slicer
                   "Fills the part with honeycomb or grid cells as part of the one continuous wall line. Every cell is a closed loop; neighbouring loops lie one bead spacing apart and fuse into a double wall. All loops and the wall are joined by short bridges into a single closed line that never crosses itself. Layers with cells are printed flat (Layered), also when Continuous Path is set to Spiral.") { }
 
         public override Guid ComponentGuid => new Guid("9C6C787F-70B0-4358-9253-5D30EAE46AD4");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerCellsIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1433,7 +1701,7 @@ namespace LARGERslicer.Components.Slicer
                   "A single inner line that runs along the wall and dips into the part at regular intervals: as a smooth wave, a truss (straight flanks) or a meander (steep flanks). Every straight side gets a whole number of equal waves, corners stay clear, and the line is part of the one continuous wall path. Wavelength and Depth scale the pattern; on round parts Origin moves it.") { }
 
         public override Guid ComponentGuid => new Guid("80A0FC23-1A1C-44EA-89C1-EEF889BA2507");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWaveIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1569,7 +1837,7 @@ namespace LARGERslicer.Components.Slicer
                   "A band of closed chambers along the inside of the wall: the classic double wall with webs, as boxes or as a truss with diagonals. Every chamber is a loop, neighbouring loops fuse, and all are joined into the one continuous wall path. The chambers of a layer stand on those of the layer below, also on twisting or tapering parts.") { }
 
         public override Guid ComponentGuid => new Guid("7BBFAAF9-6748-49F9-A6A3-0549539812DE");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerChambersIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1626,7 +1894,7 @@ namespace LARGERslicer.Components.Slicer
                   "Adds stiffening ribs as part of the continuous path. Each rib is a hairpin whose two legs lie one bead spacing apart and fuse; the tip stops one bead spacing before the opposite wall. Draw curves in top view to say where the ribs run, or let them be distributed evenly.") { }
 
         public override Guid ComponentGuid => new Guid("044D4817-5A79-47BC-945D-643A38F6CB95");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerRibsIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1706,7 +1974,7 @@ namespace LARGERslicer.Components.Slicer
                   "Solid layers at the bottom, as part of the continuous path. The fill is one line that never crosses itself; lines lie one bead spacing apart and the wall connects to it with one short step. Top Layers closes the part at the top in the same way.") { }
 
         public override Guid ComponentGuid => new Guid("A29B6A71-A470-4E16-B257-DF8C32D97ED9");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerBottomIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1774,7 +2042,7 @@ namespace LARGERslicer.Components.Slicer
                   "Joins all layers into one print path without stops. Spiral = vase mode, no seam. Layered = flat layers that climb to the next layer over a ramp at one fixed seam; open contours are printed back and forth.") { }
 
         public override Guid ComponentGuid => new Guid("9D15FB9C-67D1-4DC8-A98B-962362497525");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerPathIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1870,7 +2138,7 @@ namespace LARGERslicer.Components.Slicer
                   "Rounds every corner of the path with an arc that leaves and rejoins the path tangentially. Zigzag turns and rib tips become half circles. Skipped while Preview is on in the Print Settings.") { }
 
         public override Guid ComponentGuid => new Guid("602A12F1-F59C-4403-8CBE-D2E54491A9B7");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerRoundIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1931,7 +2199,7 @@ namespace LARGERslicer.Components.Slicer
                   "Adds a skirt before the part, a brim against its first layer if you want one, and an exit move after it. The skirt is always printed first and runs on into the outer wall as one continuous bead; the exit moves the nozzle off the part before it stops, so no drop is left on it.") { }
 
         public override Guid ComponentGuid => new Guid("33D81FBE-3B35-431E-A621-D0944C613D7F");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerStartEndIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -1991,7 +2259,7 @@ namespace LARGERslicer.Components.Slicer
                   "Checks whether the path can be printed. Main test: every bead must lie on the bead below. The path is the middle of the bead, so it may sit at most half a bead width beside the layer below. Points further out are shown; they would hang in the air.") { }
 
         public override Guid ComponentGuid => new Guid("8D9D06FF-B358-4D10-AAB8-6531B0F20E1E");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.senary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerCheckIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2029,6 +2297,7 @@ namespace LARGERslicer.Components.Slicer
                 ?? "The path is not printable: read Report.");
             // too short layers and an extruder over its limit: the path can be printed, but say it
             foreach (var l in r.Report.Where(l => l.StartsWith("LAYER TIME") || l.StartsWith("VOLUME RATE"))) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, l);
+            foreach (var l in Nozzles.CheckPath(tp)) { AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, l); r.Report.Add(l); }
             da.SetData(0, r.Ok);
             da.SetDataList(1, r.Report);
             da.SetDataList(2, r.Unsupported);
@@ -2050,7 +2319,7 @@ namespace LARGERslicer.Components.Slicer
                   "Shows the print bed of your machine in the Rhino viewport, with a grid every 100 mm and the origin in the front left corner, and checks that every connected path lies on it: no negative coordinates, nothing beyond the edge, nothing higher than the machine. Place your part on the bed before slicing.") { }
 
         public override Guid ComponentGuid => new Guid("6E2B8C13-47A9-4D5F-9B30-C1D8E7A45F92");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerBedIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2144,7 +2413,7 @@ namespace LARGERslicer.Components.Slicer
                   "Calculates extrusion and speed for every move from the local layer height and bead width. Outputs points, tool planes, E and F ready for the DXR/GCode components.") { }
 
         public override Guid ComponentGuid => new Guid("273EE2E4-32D8-4874-B0F5-47F32A4D5E1F");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerExtrusionIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2201,7 +2470,7 @@ namespace LARGERslicer.Components.Slicer
                   "Scaled-down G-code of the same toolpath for a small filament printer (Bambu Lab, Prusa, Creality, Elegoo and other Marlin or Klipper machines). Path, bead width and layer height shrink by the same factor, so you can check the line pattern, seams and overhangs on the desk before the large print. It checks the path, not the material: cooling and sagging of a pellet extruder do not scale. Start and end code are generic; compare them with your printer before the first run.") { }
 
         public override Guid ComponentGuid => new Guid("960F3310-1853-4750-A622-E2FBFD8DBE5D");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerDesktopIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2306,6 +2575,7 @@ namespace LARGERslicer.Components.Slicer
             p.AddIntegerParameter("Sacrificial Layers", "SE", "Sacrificial layers before the first and after the last layer, milled away later (about 5 when printing at an angle)", GH_ParamAccess.item, 0);
             p.AddIntegerParameter("Wall Position", "WP", "Where the walls lie:\n0 = inside the geometry\n1 = centred on it\n2 = outside", GH_ParamAccess.item, 0);
             p.AddBooleanParameter("Bridge", "Bg", "Join contours that lie inside others (openings, inner shells) to them, so the line never stops", GH_ParamAccess.item, true);
+            p.AddIntegerParameter("Installed Nozzle", "IN", "The nozzle that is installed on the machine now. It does not change bead width or layer height; it warns when the bead does not suit it, and solid fills lay no bead narrower than it where they close gaps:\n" + string.Join("\n", Nozzles.InstalledNames.Select((n, i) => i + " = " + n)), GH_ParamAccess.item, 0);
             p[0].Optional = true; // an empty input shows "Connect your part" instead of a collect error
         }
 
@@ -2328,6 +2598,7 @@ namespace LARGERslicer.Components.Slicer
             AddCount(doc, 16, "Sacrificial Layers", 0, 10, 0);
             AddValueList(doc, 17, "Wall Position", "Inside the geometry", "Centred on the geometry", "Outside the geometry");
             AddToggle(doc, 18, "Bridge", true);
+            AddValueList(doc, 19, "Installed Nozzle", Nozzles.InstalledNames);
         }
 
         protected override void RegisterOutputParams(GH_OutputParamManager p)
@@ -2362,6 +2633,10 @@ namespace LARGERslicer.Components.Slicer
             if (Params.Input.Count > 17) da.GetData(17, ref wallPos);
             if (Params.Input.Count > 18) da.GetData(18, ref bridge);
             string nozzleNote = Nozzles.Apply(st, nozzle);
+            int installedNozzle = 0;
+            if (Params.Input.Count > 19) da.GetData(19, ref installedNozzle);
+            string installNote = Nozzles.Install(st, installedNozzle);
+            if (installNote != null) nozzleNote = nozzleNote == null ? installNote : nozzleNote + " " + installNote;
             if (nozzleNote != null) foreach (var note in Nozzles.Check(st.Nozzle, st.NozzleShape, st.BeadWidth, st.LayerHeight)) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, note);
 
             var log = new List<string>();
@@ -2461,7 +2736,7 @@ namespace LARGERslicer.Components.Slicer
                   "A machine that prints from G-code: its start code, end code, layer code, how it wants the extrusion, and how it looks in 3D. The Ginger One is built in. Add your own machine in one of two ways: put a .machine text file into Documents/LARGER/Machines (it then appears in the list of every new Machine component; a .3dm of the same name next to it is its 3D model), or type its codes into the inputs here, connect its 3D model and set Save once. Connect the result to Machine G-code. The Weber DXR on the robot is not a G-code machine: it has its own components on the Robot tab.") { }
 
         public override Guid ComponentGuid => new Guid("7C4E19A2-5B36-4D8F-A0C7-2E9B6F13D584");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerGantryIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2598,7 +2873,7 @@ namespace LARGERslicer.Components.Slicer
                   "Writes the toolpath as G-code for the machine you connect: its start code, absolute positions, relative extrusion scaled the way the machine wants it, one constant feedrate that is written on every line and never 0, its layer code at every layer change, its end code. For the Ginger One this gives the same file as Ginger G-code.") { }
 
         public override Guid ComponentGuid => new Guid("A91F3D07-6E42-4B5C-8D19-4C7A0B2E63F5");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerMachineGCodeIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -2681,7 +2956,7 @@ namespace LARGERslicer.Components.Slicer
                   "Writes the toolpath as robot moves for the DXR Generator: one PTP line per point, with the matching extrusion and speed. The tool orientation A, B, C is the same for every point: use it for flat layers with a vertical tool and check it against your robot cell before the first run. With the Robots plug-in, take its program instead.") { }
 
         public override Guid ComponentGuid => new Guid("7C4E9A21-63B8-4D15-A0F2-1E8B5C7D3F92");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerRobotLinesIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

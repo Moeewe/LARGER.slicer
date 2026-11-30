@@ -204,6 +204,12 @@ def _(g):
     g.line([(4, 14.5), (2.4, 14.5)], INK, 1.8); g.line([(20, 16), (21.6, 16)], INK, 1.8)
     g.line([(6, 6.2), (18, 6.2)], PURPLE, 2.6)
 
+@icon('LanguageIcon')
+def _(g):
+    # two speech bubbles: the texts in one language and in the other
+    g.rrect(3, 3.5, 14.5, 12, 2.2, INK, 2); g.line([(6, 12), (5.2, 15.4), (9.4, 12)], INK, 1.8)
+    g.rrect(9.5, 10, 21, 18.5, 2.2, PURPLE, 2); g.line([(18, 18.5), (18.8, 21.6), (14.6, 18.5)], PURPLE, 1.8)
+
 @icon('SlicerTuningIcon')
 def _(g):
     # a gauge over a bead that stops early: speed by line type, coasting and prime
@@ -748,6 +754,132 @@ def _(g):
 
 @icon('CncUtilityExportIcon')
 def _(g): g.line([(4, 13), (4, 19.5), (20, 19.5), (20, 13)], INK, 2); arrow(g, 12, 15.5, 12, 4, GREEN, 2)
+
+# ---------------------------------------------------------------- one icon per component (2026-11-30)
+# the panel and the result of a group: before, hand-drawn on a dark chip
+@icon('ControlPanelIcon')
+def _(g):
+    # a panel with its settings: three short sliders in a frame
+    g.rrect(3, 3, 21, 21, 3.2, INK, 2)
+    for y, k in ((8, 13.8), (12, 9.4), (16, 15.4)):
+        g.line([(6.5, y), (17.5, y)], SOFT, 1.6); g.circle(k, y, 1.9, BLUE, 0, BLUE)
+
+@icon('ResultIcon')
+def _(g):
+    # what the group gives: a check and the lines of the report
+    g.rrect(3, 3, 21, 21, 3.2, INK, 2)
+    g.line([(6.4, 9.6), (8.4, 11.6), (11.8, 7.2)], BLUE, 2.1)
+    g.line([(13.6, 9.4), (17.6, 9.4)], INK, 1.8)
+    g.line([(6.6, 15.4), (17.6, 15.4)], SOFT, 1.6)
+
+@icon('SlicerPathHeatIcon')
+def _(g):
+    # a path coloured by a value, and its colour bar
+    g.line([(3.5, 18), (7, 9), (10.5, 15), (14, 6)], INK, 2)
+    g.line([(14, 6), (15.4, 9.6)], BLUE, 2)
+    g.rrect(18, 3.5, 21, 20.5, 1.2, INK, 1.6)
+    g.rrect(18.8, 4.3, 20.2, 10.5, 0.4, None, 0, BLUE)
+
+@icon('SlicerResultViewIcon')
+def _(g):
+    # the part as it was (faint) and as it bends under load
+    g.rrect(3, 9, 21, 15, 1.5, SOFT, 1.6)
+    g.line(arc(12, 4, 13.5, 132, 48, 28, 10.5), INK, 2)
+    g.line(arc(12, 10, 13.5, 132, 48, 28, 10.5), BLUE, 2)
+
+def play_badge(g):
+    """The small play sign of the Quick Start examples, bottom right."""
+    g.poly([(15.4, 13.6), (22, 17.6), (15.4, 21.6)], BLUE)
+
+@icon('QuickStartExample1Icon')
+def _(g):
+    # flat layers
+    for y, half in ((5.5, 6), (9.5, 7.5), (13.5, 7.5), (17.5, 6)): g.line([(9.5 - half, y), (9.5 + half, y)], INK, 2)
+    play_badge(g)
+
+@icon('QuickStartExample2Icon')
+def _(g):
+    # layers that bend along a guide surface
+    for cy, col in ((6.5, INK), (11, INK), (15.5, SOFT)): g.line(arc(9.5, cy + 4, 7.5, 200, 340, 20, 4), col, 2)
+    play_badge(g)
+
+@icon('QuickStartExample3Icon')
+def _(g):
+    # a part that grows along a bent axis, its layers square to the axis
+    g.line(arc(2.5, 22, 7, 272, 335, 16), INK, 2); g.line(arc(2.5, 22, 15, 272, 335, 16), INK, 2)
+    for t in (284, 303, 322): g.line([(2.5 + 7 * math.cos(math.radians(t)), 22 + 7 * math.sin(math.radians(t))), (2.5 + 15 * math.cos(math.radians(t)), 22 + 15 * math.sin(math.radians(t)))], BLUE if t == 303 else SOFT, 1.7)
+    play_badge(g)
+
+@icon('QuickStartExample4Icon')
+def _(g):
+    # a plate with an opening, and the wave between them
+    g.rrect(2.5, 3, 16.5, 17, 3, INK, 2)
+    g.circle(9.5, 10, 2.4, INK, 1.8)
+    g.line([(5.5 + i * 0.2, 10 + 4.2 * math.sin(i * 0.2 / 8 * 2 * math.pi)) for i in range(41)], BLUE, 1.6)
+    play_badge(g)
+
+@icon('QuickStartExample5Icon')
+def _(g):
+    # a block that leans, cut in layers that lean with it
+    g.line([(3, 18), (9, 4), (16, 4), (10, 18)], INK, 2, closed=True)
+    for y in (8.5, 13): g.line([(3 + (18 - y) * 6 / 14 + 0.6, y), (10 + (18 - y) * 6 / 14 - 0.6, y)], SOFT, 1.5)
+    play_badge(g)
+
+@icon('QuickStartExample6Icon')
+def _(g):
+    # one block, model in and path out
+    g.rrect(3, 3, 16, 16, 2.8, INK, 2)
+    g.line([(6.2, 9.6), (8.6, 12), (12.8, 6.8)], BLUE, 2.1)
+    play_badge(g)
+
+@icon('QuickStartExample7Icon')
+def _(g):
+    # a head with rings that follow its surface
+    g.line(arc(9.5, 9.5, 6.5, 0, 360, 40, 7), INK, 2, closed=True)
+    for cy, rx in ((5.5, 4.6), (9.5, 6.4), (13.5, 4.8)): g.line(arc(9.5, cy, rx, 0, 180, 16, 1.4), SOFT, 1.4)
+    g.line([(7.5, 16.5), (7.5, 19.5), (11.5, 19.5), (11.5, 16.5)], INK, 1.8)
+    play_badge(g)
+
+@icon('QuickStartExample8Icon')
+def _(g):
+    # a vase with waves in its wall
+    left = [(5 + 1.2 * math.sin(i / 20 * 4 * math.pi), 3 + 16 * i / 20) for i in range(21)]
+    right = [(14 - 1.2 * math.sin(i / 20 * 4 * math.pi), 3 + 16 * i / 20) for i in range(21)]
+    g.line(left, INK, 2); g.line(right, INK, 2); g.line([(5, 19), (14, 19)], INK, 2)
+    g.line(arc(9.5, 3, 4.5, 0, 180, 12, 1.2), SOFT, 1.4)
+    play_badge(g)
+
+@icon('FanScheduleIcon')
+def _(g):
+    # a fan, and the steps of its speed over the layers
+    for a in (90, 210, 330):
+        r = math.radians(a)
+        g.line([(8 + 1.6 * math.cos(r), 9 + 1.6 * math.sin(r)), (8 + 5.4 * math.cos(r + 0.5), 9 + 5.4 * math.sin(r + 0.5))], INK, 2.6)
+    g.dot(8, 9, 1.8, INK)
+    g.line([(3.5, 20.5), (9, 20.5), (9, 17), (14.5, 17), (14.5, 13.5), (20.5, 13.5)], ORANGE, 2)
+
+@icon('CNCToolMagazineIcon')
+def _(g):
+    # the magazine: a rail with its places, cutters hanging in them, one marked
+    g.line([(2.5, 6), (21.5, 6)], INK, 2.2)
+    for x, col in ((5.5, INK), (12, GREEN), (18.5, INK)):
+        g.line([(x, 6), (x, 9.5)], col, 2.4)
+        g.rrect(x - 2, 9.5, x + 2, 19.5 if col == GREEN else 17.5, 1.8, None, 0, col)
+
+@icon('CNCCutterLibraryIcon')
+def _(g):
+    # a shelf of cutters: flat, ball and V
+    g.line([(2.5, 20.5), (21.5, 20.5)], INK, 2)
+    g.line([(6, 4), (6, 8)], INK, 2.4); g.rrect(4, 8, 8, 18.5, 0.6, None, 0, INK)
+    g.line([(12, 4), (12, 8)], INK, 2.4); g.rrect(10, 8, 14, 18.5, 2, None, 0, GREEN)
+    g.line([(18, 4), (18, 8)], INK, 2.4); g.poly([(16, 8), (20, 8), (20, 13), (18, 18.5), (16, 13)], INK)
+
+@icon('CNCSaveCutterIcon')
+def _(g):
+    # a cutter of one's own, saved into the library
+    g.line([(8, 2.5), (8, 6.5)], INK, 2.4); g.rrect(6, 6.5, 10, 14.5, 2, None, 0, INK)
+    g.line([(16, 4), (16, 13.5)], GREEN, 2.2); g.line([(12.8, 10.5), (16, 13.8), (19.2, 10.5)], GREEN, 2.2)
+    g.line([(3.5, 15), (3.5, 20.5), (20.5, 20.5), (20.5, 15)], INK, 2)
 
 # ---------------------------------------------------------------- utilities (purple)
 @icon('DateTimestampIcon')

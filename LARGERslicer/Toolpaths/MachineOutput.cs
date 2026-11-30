@@ -99,6 +99,10 @@ namespace LARGERslicer.Toolpaths
             var box = new BoundingBox(tp.Points);
             if (box.Min.X < 0 || box.Min.Y < 0 || box.Min.Z < 0)
                 r.Warnings.Add(Inv.F($"Part of the path has negative coordinates (X {box.Min.X:0}, Y {box.Min.Y:0}, Z {box.Min.Z:0}). Move the part onto the bed: the machine origin is at 0, 0, 0."));
+            // the same bed check as Machine G-code: the Ginger One's bed is 1000 x 1000 mm (and 1000 mm high)
+            var ginger = MachineDefinition.GingerOne();
+            if (box.Max.X > ginger.BedX || box.Max.Y > ginger.BedY || (ginger.BedZ > 0 && box.Max.Z > ginger.BedZ))
+                r.Warnings.Add(Inv.F($"The path reaches X {box.Max.X:0}, Y {box.Max.Y:0}, Z {box.Max.Z:0}: beyond the bed of the Ginger One ({ginger.BedX:0} x {ginger.BedY:0} x {ginger.BedZ:0} mm). Move or scale the part, or slice it in pieces."));
 
             var L = r.Lines;
             L.Add("; LARGER.slicer - Ginger One");

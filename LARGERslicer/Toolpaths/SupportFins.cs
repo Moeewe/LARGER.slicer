@@ -241,7 +241,7 @@ namespace LARGERslicer.Toolpaths
             for (int i = 0; i < L; i++)
             {
                 var src = ordered[i];
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth };
                 dst.Rings = src.Rings != null ? new List<int>(src.Rings) : null;
                 dst.Reference = src.Reference ?? src.Contours.Select(c => new Polyline(c)).ToList();
                 dst.Contours.AddRange(src.Contours);

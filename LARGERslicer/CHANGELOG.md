@@ -7,6 +7,86 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-11-30
+
+### Changed: milling messages that say what to do
+- Every message of `CNC - Rough and Finish` and `CNC - Plate` was rewritten as: what is wrong, with the numbers, and what to set where. They are German when the canvas is German (naming the inputs as the German canvas does: Dicke, Halterung, Zustellung ...), English otherwise (`Lang.Say`, the first messages in two languages; the other runtime messages follow).
+- The component shows the reason itself: "STOP: plate too thick for the cutter" / "STOPP: Platte zu dick für den Fräser" instead of "STOP - read the report".
+- A part cut out without tabs on purpose (Hold 'Cut out, loose') gets a remark, not a warning.
+- For students: three rules for the plate (22 mm reach, thicker plates stay in the plate, a frame of 10 mm plus the cutter) in the help of the CNC Quick Start and in the Zünd guide, with a table of the messages and what to do.
+
+### Fixed: how deep a Zünd bit reaches, and how much it takes per pass
+- A bit reaches only as deep as its cutting edge: the 6 mm R206-A, the longest bit at the FH Muenster, goes 22 mm into the material (operator, 30.11.2026), not 35 mm as assumed for surface milling. All built-in bits now reach their cutting length (R204-A 14, R202-A 6 mm ...). The error for a deeper plate says what helps: a plate of at most 22 mm, or 'Stays in the plate' with the relief within 22 mm of the top.
+- How much material a cutter takes in one pass is `Step Down` on `CNC - Cutter`, per cutter. The report now says it for each cutter ("'R206-A' takes 6 mm per pass (automatic: 1 x its diameter for Foam ...)"), and the finishing cutter uses its own Step Down where it is set (before, the rest pass took the roughing value).
+
+### Changed: the exit move runs at print speed
+- Moves after the last bead (sideways off the part, then up) ran at travel speed (Max Speed, 200 mm/s: F12000 in the DXR, $VEL.CP 0.2 in the KUKA program). On the Weber DXR that was much too fast right beside the soft bead (30.11.2026). They now run at the print speed, in G-code, DXR and the robot programs alike.
+
+### Fixed: file names the Weber control can read
+- On 30.11.2026 the Weber control stopped a program because its name had 76 characters ("Länge des Strings überschritten", cut at 50) with spaces and brackets. Machine files (.dxr, .gcode, .nc, .tap, .plt, .script) are now always saved with a safe name: only A-Z a-z 0-9 _ -, one dot before the ending, ä ö ü ß as ae oe ue ss, spaces as underscores, at most 45 characters (start and end kept, so numbered files stay apart). The default name is now e.g. `DXR_2611301426_Twisted_tower_2300g_62min.dxr`. The Saved message shows the name written.
+- DXR File Health Check: names over 50 characters are NO GO, spaces give a warning, the default Max Filename Length is 45.
+- The same run also showed `Index außerhalb des gültigen Bereichs [number: 0]` in the control's `GCode_ReadConfig`. Our .dxr differed from the files of Weber's own postprocessor: Mac line ends (LF) instead of Windows (CR LF), UTF-8 with an ü in the last line, and the header line `number of rows in org. file` instead of `org. Gcode`. Now .dxr, .src, .dat, .nc and .tap are written with CR LF, and all machine files in plain ASCII (ä ö ü ß as ae oe ue ss, ° as deg); the header line is written as Weber's. Confirmed on 30.11.2026: the same program with a short name, CR LF and ASCII (`T1_Probelauf.dxr`) ran.
+- `DXR File Health Check` (GH1 and GH2) now also checks .dxr, .src and .dat for Mac line ends and non-ASCII characters (NO GO) and for the old header line (warning). The rules are in the READMEs (Machines, Troubleshooting) and in the KUKA troubleshooting guide (EN, DE). The DXR Viewer shows the same problems in red.
+
+### DXR Viewer for macOS and Windows
+- `tools/dxr-viewer-windows`: the same viewer for Windows 10 / 11 (one .exe, .NET Framework 4.8): 3D view, layer slider, info line, Weber warnings, *Open with* for .dxr. Its reader gives the same numbers as the Mac one for all test files; the window has not been run on Windows yet. Both viewers warn in red where the Weber control would refuse a file, and are packed for download with instructions (`tools/dist/`).
+- New `tools/dxr-viewer-macos`: a small Mac app with Quick Look. Space bar on a `.dxr` file in Finder shows the path in 3D with a layer slider, file icons show the part. It also shows moves, layers, size, time from the file, temperatures and fan, and warns about NaN values and moves below Z 0. Tested with the Weber files of the machine test (1 to 423 layers, up to 260,000 lines, read in 0.1 s): layers and times match the file headers.
+
+### Added: English and German
+- LARGER.slicer speaks English and German (Grasshopper 1 and 2): names and descriptions of the components, of their inputs and outputs, and the settings drawn on the components (labels, choices, on/off). English stays the source in the code; the German texts come from one table (`Text/de.tsv`, terms in `Text/GLOSSAR.md`). A text the table does not know stays English.
+- In German, the words German 3D-printing users say in English stay English: Slice/Slicer, Layer, Wall, Seam, Toolpath, Infill, Support, Skirt, Brim, Travel, Retract, Coasting, Prime, Z-Hop, G-Code, non-planar, Spiral (Vase). A bead is a Bahn.
+- New component Language (Utilities): Automatic, English or Deutsch. Automatic follows the language of Rhino (Grasshopper 1) or the interface language of Grasshopper 2. The choice is kept per user on this computer (`LARGERslicer/language.txt` in the application data), not in the file, so opening a file from someone else does not change it.
+- Grasshopper 1: a change acts at once, on the tab, in the search and on the canvas. Grasshopper 2: placed components and the open document change at once; the tab and the search after a restart.
+- Grasshopper keeps the names of components, inputs and outputs in the .gh file. LARGER.slicer therefore renames them when a file is opened: a name that is the English or German text of its place becomes the one of the current language; a name typed by hand stays. Files keep opening in both languages, and GUIDs are unchanged.
+- Not yet translated: messages while calculating (warnings, errors, the message under a component), reports and Info outputs, context menus, the Control Panel's own headings, and the group names on the tab (Slicer, CNC, Utilities ...).
+
+### Changed: Quick Start, one example at a time
+- Quick Start has its own section on the tab with one component per example: Example 1 (flat layers to the machine) to Example 8 (vase with a surface pattern), and Example 9 (milling on the Zünd, before CNC - Quick Start). Each places only the chain of its own example (for example 7: Print Settings, Slice, Walls, Continuous Path, Start and End, Path Check, Non-Planar Check, Machine, Machine G-code, Printer Simulation, Control Panel and Result), with the print settings only where the example uses them and without the general title, instructions and print bed; what an example takes from another (the robot cell of example 3) comes along as its own group. Quick Start - All Examples places all eight as before. Grasshopper 1 and 2.
+- Example 7 (Non-Planar Head) now writes for the Ginger One with Marlin, as the Ginger runs it, instead of Klipper: the Klipper profile calls START_PRINT and END_PRINT macros that Marlin does not know and writes E as volume (factor 1.0 instead of 0.21, about five times too much material on a Marlin Ginger).
+- Every example now plays its print with the machine in the viewport and a slider "Animation (0 = start, 1 = end)": examples 2, 4, 6 and 8 on the Ginger One (Printer Simulation), examples 3 and 5 (layers that lean) on the robot of the FH Muenster cell (Robot Simulation), example 7 on its Ginger, example 1 on the robot as before. Play still runs it by itself.
+- An input set in a Control Panel shows a small green dot instead of the sign with two slider lines.
+
+### Added: gaps in solid layers closed with a narrower bead
+- Where a solid fill (bottom and top layers) leaves room narrower than a bead spacing, the line now goes on into it with a narrower bead, never narrower than the nozzle (the Installed Nozzle, or 0.6 x the bead width when none is given): the contour fill lays one more ring of a narrower bead where the next full ring does not fit (between the rings of an outline and those of a hole, in a pocket), and gaps beside the line get a narrow side trip that returns to the line. The narrower bead gets less material in G-code, DXR and robot programs (the extrusion follows the width of every point).
+- Measured on 13 shapes x 3 bead widths x 3 patterns (tests/PathBench, Gaps.cs): the area of the first two layers that no bead covers falls by 14 to 32 % (bead 3 mm: 2.6 -> 2.3 %, 5 mm: 4.4 -> 3.0 %, 8 mm: 6.4 -> 5.0 % with Auto; contour fill 8 mm: 8.0 -> 5.7 %); a tube by 65 %, a round cylinder by 35 %, an L shape by 39 %. The slicing sweep (117 cases with solid layers): travel moves 670 -> 673 mm in all (single cases +-1), double material 101 -> 65 mm, no new crossings.
+- Zigzag fill: the first and the last row now lie half the overlap inside the fill region instead of on its edge. On a round wall the row on the edge had no length and was left out, so a lens about one bead spacing high stayed empty next to the wall; now that row is printed. On a straight wall it overlaps the wall bead by half the overlap instead of the whole.
+- Not closed yet: the small corners of zigzag turns (narrower than the nozzle), and pockets in the middle of a contour fill that no ring passes on both sides.
+- Print Settings: GapFill can be switched off in code (PrintSettings.GapFill) for comparisons.
+
+### Added: the nozzle that is installed
+- Print Settings and Easy Slicer have a new row Installed Nozzle (1 to 10 mm, flat or pointed), like a tool in a tool changer. Unlike the Nozzle Preset it does not change bead width or layer height: it warns when the bead does not suit the nozzle (a flat nozzle lays 1 to 1.8 x its diameter, a pointed one 0.7 to 1.3 x; e.g. 3 mm flat: 3 to 5.4 mm), Path Check reports the metres of path whose bead it cannot lay, and gaps in solid layers get no bead narrower than it. Grasshopper 1 and 2.
+
+### Added: materials per machine
+- A material file may hold values for one extruder or machine: "for Ginger One: nozzle = 210-215" (feed zone, zone 1 to 3, nozzle, bed, factor). The Material component has a new input Machine: with a machine connected it takes those values, and Temperatures says which temperatures the machine's file sets (M104 / M109 or {nozzle}, M140 / M190, {bed} or BED_TEMPERATURE in its codes) and which are set on the machine itself. Ginger One (Marlin): the file sets none, all on the control panel; Ginger One (Klipper): the bed through START_PRINT. Without a machine it says how the Weber DXR gets them (Machine Settings, Machine Settings Extended).
+
+### Changed: the Slicer tab, sorted by what a component works on
+- The Slicer panel holds only the chain from the part to the machine, in seven groups in the order you connect them: 1 Start (Easy Slicer, Path Planner, Control Panel, Result), 2 Settings (Print Settings, Print Tuning, Machine Profile, Material, Material Factor, Design Rules, Print Bed), 3 Layers, 4 Walls and fill, 5 Path (now with Weave Zones, Weave, Shape Field, Reshape Path), 6 Check (Path Check, Non-Planar Check, Multi-Axis Check, Path Heat), 7 Output (now with Extrusion and Speed, Import G-code, Reshape Code).
+- New panel Curves: the tools that turn a curve you draw into one print line, without slicing a part (Curve Continuous Infill, Curve Fill Zigzag, Curve Wall and Zigzag, Curve Fill Cells, Curve Join and Order, Curve Uncross, Curves to Layers, Layers to Curves). This is the difference to the Infill components of the Slicer panel, which fill the layers of a sliced part. Curve Continuous Path, Curve Fill Contour, Curve Fill Euler, Curve Fill Cross Lines, Curve Bridge and Join Open Contours do what the first three do: they are hidden now (old files still open them).
+- New panel Research: Compare Variants, Weave Variants, Weave Test, Joint Data and Material Field.
+- Only the place on the tab changes: names, inputs and the components in saved files stay as they were. Grasshopper 1 and 2.
+- Own icons, drawn like the others (light body, dark edge, the group colour): Example 1 to 8 (each with what it shows and a small play sign), CNC - Tool Magazine, CNC - Cutter Library, CNC - Save Cutter and Path Heat (they shared an icon before); Control Panel, Result and Fan Schedule redrawn in that style (they sat on a dark chip).
+
+### Changed: Design Rules in plain words
+- The outputs CO90, CO45 and LW45 are now Wall Thickness, Wall Thickness 45 and Bead Width 45; the descriptions name the CEAD terms and formulas.
+
+### Added: CNC - Tool Magazine
+- New component CNC - Tool Magazine (Grasshopper 1 and 2): what is loaded into the Zünd, the cutter in each of the 8 places of the tool magazine (XX351,11 to 18), chosen from the list or, for an own cutter, connected from CNC - Cutter with its place. Default: the machine of the FH Münster as on 30.11.2026: place 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R202-A, R208-A, R204-A, R206-A assumed), 5 engraving bit (E6-A), 6 empty (10 mm holder), 7 V-groove bit (R141-A), 8 empty (10 mm holder), 9 the lock pin; specialty holders in places 5 to 8. The places can be changed on the machine at any time: set them here as they are. There is no ball cutter in it: finishing with a ball cutter is a change by hand.
+- CNC - Cutter and CNC - Rough and Finish have a new input Tool Magazine: the place of every cutter is taken from there. They warn when a cutter is not loaded (naming the free places) or when the place set on the cutter holds another one, and the report of Rough and Finish says where each cutter sits.
+- CNC - Quick Start places the magazine and wires it to both cutters and to Rough and Finish.
+- `Zünd Rough and Finish (height model).gh` and Example 9 follow the loadout of 30.11.2026: R206-A from place 4 (XX351,14; it was place 3, where the 4 mm bit sits now), the ball 6 mm changed by hand (bit 1; it was place 4, where the 6 mm flat bit sits). Both report READY, about 34 min, 2 changes of the cutter.
+- CNC - Tool Magazine holds the whole machine: the module in each of the 3 slots of the beam (UM-ZS, UM-ZP, RM-A) with its tools in order (SP 11 to 33), and the ARC with its specialty holders in places 7 and 8. The router's tool number (SP) comes from the slot of the router module. Without settings it shows a guess of the FH Münster machine (the bits and tools of the 2025 offer) and says so.
+- More Zünd bits: R207-A, R208-A, R209-A, R141-A (V-groove) and E6-A (engraving, 92 degrees), with article numbers, flutes and overall length. CNC - Cutter offers them as Cutter 8 to 12; V bits are refused for roughing and finishing.
+- CNC - Cutter Library (all cutters, built-in and saved, taken by name) and CNC - Save Cutter (saves a cutter of your own as a text file in Documents/LARGER/Cutters).
+
+### Fixed: older files
+- Files saved before a component got further inputs no longer show "Input parameter chunk is missing. Archive is corrupt": the new inputs are left out while the file is read and put back with their defaults (all slicer and CNC components of Grasshopper 1).
+
+### Fixed: one line, no crossings (found by the path tests in tests/PathBench)
+- Wave, Truss and Meander infill in parts with openings and two or three walls: the wave took the outer walls of an opening as its goal too, so the line ran along a wall twice (the second time without material) and crossed itself. Now only the innermost wall of an opening borders the infill; the opening's other walls are joined to it by a bridge first and come along into the line, so no travel move to them is left. Where that would leave more pieces, the old way is kept.
+- Walls: a further wall in a room narrower than one bead spacing (the walls from both sides meet, e.g. a tube wall that holds fewer walls than asked for) is left out instead of printed half on itself in pieces with travel moves between them (R3). Only whole pieces are left out. The component says where.
+- Continuous Path: walls are joined by bridges on layers with infill too (they were reached by a step at the seam, and on domes and vases these steps crossed each other). Such layers stay flat and never become part of a spiral. A bridge first looks for a place where both its lines keep one bead spacing from every other line and from each other; only if there is none it takes any place where it crosses nothing, as before.
+- Ginger G-code warns when the path leaves the bed of the Ginger One (1000 x 1000 x 1000 mm), as Machine G-code does.
+
 ## [2.0.5] - 2026-11-26
 
 ### Changed: Grasshopper 2 finds LARGER.slicer by itself

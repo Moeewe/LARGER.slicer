@@ -15,6 +15,8 @@ namespace LARGERslicer.GH2
             // Grasshopper 2 of Rhino 9 (types it uses do not exist there): refuse cleanly instead of failing later
             if (Rhino.RhinoApp.ExeVersion < 9)
                 throw new NotSupportedException("LARGER.slicer for Grasshopper 2 needs Rhino 9. In Rhino 8 use LARGER.slicer in Grasshopper 1.");
+            // English or German names (see Lang)
+            try { LangGh2.Start(); } catch { }
             // the line in CustomPluginInclude.txt follows the installed version (see Gh2Include)
             try
             {

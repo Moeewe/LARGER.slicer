@@ -21,8 +21,8 @@ namespace LARGERslicer.Components.Export
         }
 
         public override string Category => "LARGER";
-        public override string SubCategory => "Slicer";
-        public override GH_Exposure Exposure => GH_Exposure.septenary | GH_Exposure.obscure;
+        public override string SubCategory => "Curves";
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
 
         protected override void RegisterInputParams(GH_InputParamManager pManager)
         {

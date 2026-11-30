@@ -58,46 +58,47 @@ Settings sit on the components themselves: the rows under a component are choice
 
 **Speeds are in mm/s.** `Print Settings` and `Easy Slicer` take Speed 50, Min Speed 5 and Max Speed 200 mm/s by default. The path and the machine files keep mm/min, the F of G-code and DXR: 50 mm/s = F3000. Definitions saved with an older version are read as mm/min, with a note on the component. `First Layer Speed` is always mm/s (from 2.0.5 there is no silent mm/min guess any more).
 
-The tab has seven groups, in the order you connect them (the dropdown of the Slicer panel shows them separated by lines):
+The Slicer panel has seven groups, in the order you connect them (its dropdown shows them separated by lines). Two panels beside it hold what is not a step of that chain: **Curves** (a curve you draw becomes one print line, without slicing a part) and **Research** (studies and the bridge to the analysis). `Infill ...` in the Slicer panel fills the layers of a sliced part; `Curve Fill ...` in the Curves panel fills one outline you drew.
 
 | Group | Component | What it does |
 |---|---|---|
-| **1 Start** | `Quick Start` · `Easy Slicer` | The whole chain with example parts; or one component from the model to the checked print path |
+| **Quick Start** (own section) | `Example 1` to `Example 9` · `Quick Start - All Examples` | One component per example: it places that example with its settings on the canvas. Example 9 is milling on the Zünd |
+| **1 Start** | `Easy Slicer` | One component from the model to the checked print path |
+| | `Path Planner` | Model in, planned print path out: the whole path built in several ways, the best first. Needs the planner library beside the plug-in; without it the component says so and everything else works |
 | | `Control Panel` · `Result` | No wires: the main settings of every LARGER component in the group in one place (a wire into an input still wins); the verdict of the checks, layers, time, material, a button for every file to save, the simulation, and the Easy Slicer report line |
-| | `Print Settings` | Bead width, layer height, overlap, speed (mm/s), minimum radius. `Nozzle Preset` picks bead width and layer height for the nozzle that is screwed in. Warns when the layer height is above 0.6 × bead width |
+| **2 Settings** | `Print Settings` | Bead width, layer height, overlap, speed (mm/s), minimum radius. `Nozzle Preset` picks bead width and layer height for the nozzle that is screwed in. Warns when the layer height is above 0.6 × bead width `Installed Nozzle` is the nozzle on the machine now (1 to 10 mm, flat or pointed): it leaves bead and layer as they are, warns when the bead does not suit it and is the narrowest bead that closes gaps in solid layers. |
 | | `Print Tuning` | From 2.0.5. Between `Print Settings` and the slicer components: a speed per kind of line (Wall, Infill, Bottom, Skirt, Support; mm/s, 0 = print speed), `Coasting` (mm: the extruder stops this early before every stop or travel move), `Prime` (mm of bead extra after a stop), `Travel Lift` (mm Z-hop on G-code machines). `Machine G-code`, the DXR and the KUKA program follow it |
 | | `Machine Profile` | How your printer wants its extrusion values: volume, filament length, or a factor for the controller. Listed as manufacturer and machine, e.g. "Generic · Pellet extruder" |
 | | `Material` · `Material Factor` | Start values for a pellet material (temperatures, drying, density); a new extrusion factor from measured bead widths |
 | | `Design Rules` · `Print Bed` | Before you model: layer height range (output `Layer Range`), overlap, wall thickness for two beads; with `Print Settings` connected to its `Settings` input (from 2.0.5) bead, layer, nozzle and overlap come from there, so CO90 is exactly what `Walls` prints. The bed of your machine and whether the paths lie on it |
-| **2 Layers** | `Slice` | Breps, surfaces, SubDs, meshes. Flat, tilted, non-planar (guide surface, "Follow the part" or "Follow the surface") or multi-axis (guide curve) |
+| **3 Layers** | `Slice` | Breps, surfaces, SubDs, meshes. Flat, tilted, non-planar (guide surface, "Follow the part" or "Follow the surface") or multi-axis (guide curve) |
 | | `Best Angle` · `Self Support Check` · `Self Supporting Envelope` | The slice angle with the least overhang, where the part hangs over too far, and the least material that makes it self-supporting |
-| **3 Walls and fill** | `Walls` | Bead inside, centred on or outside the geometry; with "Outside" further walls go outward (from 2.0.5; they went inward before) |
+| **4 Walls and fill** | `Walls` | Bead inside, centred on or outside the geometry; with "Outside" further walls go outward (from 2.0.5; they went inward before) |
 | | `Bottom Fill` | Closed bottom as one line: zigzag or contour. `Top Layers` (from 2.0.5) closes the top with solid layers in the same pattern |
 | | `Infill Ribs` · `Infill Cells` · `Infill Wave` · `Infill Chambers` | Infill spliced into the wall path. `Infill Ribs` takes drawn curves too (rows `Spacing` and `Meet`). `Infill Wave` passes the layers through with a warning when `Depth` is too small |
 | | `Support Fins` | Thin fins outside the part that hold up overhangs, as part of the same line |
-| **4 Path** | `Continuous Path` | Flat layers with an open seam (gap of one bead width), or a spiral for single walls. Seam Mode, Min Layer Time, Short Lap Time, Max Volume Rate |
+| **5 Path** | `Continuous Path` | Flat layers with an open seam (gap of one bead width), or a spiral for single walls. Seam Mode, Min Layer Time, Short Lap Time, Max Volume Rate |
 | | `Round Corners` | Every corner becomes an arc (Min Radius 0 = half the bead width, at least half the nozzle) |
 | | `Start and End` | Way in from 30 mm above, skirt first, brim outside, inside or both, a move off the part at the end |
 | | `Surface Pattern` | Textures in the wall: knit, pixels, ribs, waves, zigzag, dots, hanging loops or a picture, on the whole part or inside a region you draw. `Pitch` 0 (the default from 2.0.5) = three bead widths |
 | | `Weave Zones` · `Weave` | Finds where two beads of a layer lie side by side (two walls, infill against a wall, the two lines of a rib) and interlocks them: the seam between them moves from layer to layer (shift, width, snake, helix, teeth ...) |
-| | `Shape Field` · `Reshape Path` · `Compare Variants` | How high the part has to become over its plan (from a structural analysis, points, a profile ...); a finished path reshaped to it with the same number of layers (they fan out), with its own check (tilt, turn and flow limit); several fields and variants side by side in one table (inputs `Flat Layers` and `Roof` as on `Reshape Path`) |
-| **5 Check** | `Path Check` | Support, self-crossings, bead shape, travel moves, layer times |
+| | `Shape Field` · `Reshape Path` | How high the part has to become over its plan (from a structural analysis, points, a profile ...); a finished path reshaped to it with the same number of layers (they fan out), with its own check (tilt, turn and flow limit) |
+| **6 Check** | `Path Check` | Support, self-crossings, bead shape, travel moves, layer times |
 | | `Non-Planar Check` · `Multi-Axis Check` | Bead height and head clearance for non-planar layers with a vertical nozzle; the same along a tilted tool axis, with tilt, turn speed and flow. Both use the same bead-height limit (0.8 × bead width, calibrated on the printed head; a `Max Layer` set by hand wins) and give NaN, not 0, for points they could not measure |
 | | `Path Heat` | Draws a toolpath coloured by one value per point (layer height, tilt ...) with a title and a colour bar. NaN points are grey and left out of the range; every legend gets its own place |
-| | `Weave Variants` · `Weave Test` · `Joint Data` | The same zones woven in fourteen ways and measured the same way; a test series of woven double-wall pieces; the joints of a path as data for analysis and tests |
-| | `Extrusion and Speed` | Plane, E and F per point for the DXR Generator or G-code |
-| | `Material Field` | Puts the toolpath back onto the part as a direction-dependent material field for FE analysis |
-| **6 Output** | `Machine` · `Machine G-code` | Built-in G-code machines (e.g. "Ginger Additive · Ginger One (Klipper)") or your own: start, layer and end code and E factor as a `.machine` file in Documents/LARGER/Machines. The way to write G-code for the Ginger One |
+| **7 Output** | `Machine` · `Machine G-code` | Built-in G-code machines (e.g. "Ginger Additive · Ginger One (Klipper)") or your own: start, layer and end code and E factor as a `.machine` file in Documents/LARGER/Machines. The way to write G-code for the Ginger One |
 | | `Desktop Test Print` | The same path scaled down as G-code for a desktop filament printer |
 | | `Printer Simulation` | The print head running the path on the machine, with a slider or Play |
+| | `Extrusion and Speed` | Plane, E and F per point for the DXR Generator or G-code |
 | | `Toolpath to Robot Lines` | PTP lines for the DXR Generator (Weber DXR), with a `; layer N` tag per layer |
 | | `Import G-code` | Reads G-code from other slicers or a .dxr file as a toolpath, to check it with `Path Check` |
 | | `Reshape Code` | Reshapes a finished G-code or .dxr file by a Shape Field: only the numbers that change are rewritten |
-| **7 Curve tools** | `Layers to Curves` · `Curves to Layers` · `Curve Fill Zigzag` · `Curve Fill Cells` · `Curve Continuous Infill` · `Curve Wall and Zigzag` · `Curve Join and Order` · `Curve Uncross` | For your own curves instead of a model: layers as curves and back, one outline filled as one line, curves joined into one path without crossings. `Layers to Curves` gives the real contours of non-planar layers too; `Curves to Layers` uses First Layer Height for the first layer. Found only by searching (double-click the canvas): `Align Curves`, `Alternate Curves`, `Join Open Contours`, and from 2.0.5 `Curve Continuous Path`, `Curve Fill Contour`, `Curve Fill Euler`, `Curve Fill Cross Lines` and `Curve Bridge` (they do what `Curve Continuous Infill`, `Curve Fill Zigzag` and `Curve Join and Order` do) |
+| **Curves** (own panel) | `Curve Continuous Infill` · `Curve Fill Zigzag` · `Curve Wall and Zigzag` · `Curve Fill Cells` · `Curve Join and Order` · `Curve Uncross` · `Layers to Curves` · `Curves to Layers` | For your own curves instead of a model: one outline filled as one line, curves joined into one path without crossings, layers as curves and back. `Layers to Curves` gives the real contours of non-planar layers too; `Curves to Layers` uses First Layer Height for the first layer. `Align Curves` and `Alternate Curves` are in the dropdown only. Hidden, so old files still open: `Curve Continuous Path`, `Curve Fill Contour`, `Curve Fill Euler`, `Curve Fill Cross Lines`, `Curve Bridge` and `Join Open Contours` (they do what `Curve Continuous Infill`, `Curve Fill Zigzag` and `Curve Join and Order` do) |
+| **Research** (own panel) | `Compare Variants` · `Weave Variants` · `Weave Test` · `Joint Data` · `Material Field` | Several Shape Fields and variants side by side in one table (inputs `Flat Layers` and `Roof` as on `Reshape Path`); the same zones woven in fourteen ways and measured the same way; a test series of woven double-wall pieces; the joints of a path as data; the toolpath put back onto the part as a direction-dependent material field for FE analysis |
 
 Hidden from the tab, so old files still open: `Ginger G-code` (from 2.0.5; use `Machine` with the Ginger One and `Machine G-code`, as `Quick Start` does), `Infill Sketch` (use `Infill Ribs`), `Slice Options`.
 
-`Quick Start` places eight examples: 01 flat layers, 02 non-planar, 03 multi-axis, 04 a part with an opening, 05 angled layers, 06 `Easy Slicer` (a vase as a spiral), 07 a non-planar head on the Ginger One (Klipper), sliced along its own surface ("Follow the surface"), with Printer Simulation, and 08 a vase with `Surface Pattern`. From 2.0.5 every slicer example has a `Control Panel` and a `Result` beside it, and Output A writes G-code with `Machine` + `Machine G-code`.
+The Quick Start section has one component per example (`Example 1` to `Example 9`); each places its example with the print settings above it, so the canvas holds one clear chain. `Quick Start - All Examples` places all eight slicer examples at once: 01 flat layers, 02 non-planar, 03 multi-axis, 04 a part with an opening, 05 angled layers, 06 `Easy Slicer` (a vase as a spiral), 07 a non-planar head on the Ginger One (Klipper), sliced along its own surface ("Follow the surface"), with Printer Simulation, and 08 a vase with `Surface Pattern`. From 2.0.5 every slicer example has a `Control Panel` and a `Result` beside it, and Output A writes G-code with `Machine` + `Machine G-code`.
 
 ### New components in detail
 
@@ -272,7 +273,7 @@ The curve-based tools of the former Toolpaths tab are now the last group of the 
 | | `G-code to DXR` | G-code from Cura and other slicers to a DXR file (called `DXR GCode Postprocessor` up to 2.0.4). Connected `Machine Settings` win over the temperatures in the G-code header and keep the Fan Schedule |
 | | `DXR File Health Check` | Checks a DXR file before printing: name, readability, content, no move with feed rate 0 |
 | | `DXR Variable Width` · `DXR E Remap` · `G-code Diff Check` · `DXR Width Preview` · `Surface Thickness Heatmap` | Second row (moved from Utilities): extrusion scaled along X, Y or Z; the XE values of one DXR program recalculated from several parts, each with its own wall thickness (was `GCode E Remap MultiPart`); two G-code files compared line by line; a DXR program coloured by its line width (was `Fast GCode DXR Preview`); the wall thickness of each part as a coloured mesh, with the Part Info for `DXR E Remap` |
-| **CNC** | `CNC - Quick Start` | Places the whole milling chain with an example: topography roughed, finished and cut out |
+| **CNC** | `Example 9 - Milling on the Zünd` (Quick Start section) | Places the whole milling chain with an example: topography roughed, finished and cut out |
 | | `CNC - Plate` | Step 1: the raw plate as it lies on the Zünd table, where the model lies in it, the material |
 | | `CNC - Cutter` | Step 2: one cutter and its place in the magazine. Cutter 6 = own flat, 7 = own ball cutter with inputs `Diameter`, `Cutting Length`, `Max Depth`, `Spindle Speed`; `Module` (11/21/31) for every cutter (from 2.0.5; `CNC - Own Cutter` is hidden, old files still open) |
 | | `CNC - Rough and Finish` | Step 3: mills a relief out of the plate in three steps (rough, finish, cut out with tabs), PLT for the Zünd G3, a simulation before milling |
@@ -286,7 +287,7 @@ Hidden from the tabs, so old files still open (from 2.0.5): `CNC - Program` and 
 
 ## Machines
 
-File names carry machine, date and time, part, weight and print time: `DXR_2611051216_Test Object_2668g_53min.dxr`. A vertical extruder is written as A 0, B 0, C 0, as the Weber DXR expects.
+File names carry machine, date and time, part, weight and print time: `DXR_2611051216_Test_Object_2668g_53min.dxr`. Machine files are written the way the Weber control reads them (learned at the machine, 30.11.2026): at most 45 characters, only `A-Z a-z 0-9 _ -` and one dot, ä ö ü ß as ae oe ue ss, Windows line ends (CR LF) and plain ASCII for .dxr and the KUKA .src. `DXR File Health Check` reports a file that breaks these rules as NO GO. A vertical extruder is written as A 0, B 0, C 0, as the Weber DXR expects.
 
 | | |
 |---|---|
@@ -326,7 +327,7 @@ All brands named belong to their respective owners. LARGER.slicer is an independ
 - **Robot code for Weber DXR25 (KUKA)** – DXR Generator and `G-code to DXR` with automatic header (runtime, layers, extrusion totals) and line numbering.
 - **Variable line widths** – `DXR Variable Width` scales the extrusion along X, Y or Z with a colored width preview.
 - **Preflight safety** – `DXR File Health Check` validates file name, readability and content before printing, and fails any move with feed rate 0.
-- **Roughing, finishing, cutting out** – topographies and reliefs from a plate on the Zünd G3 with two cutters, an automatic change of the cutter and tabs, simulated before milling, HPGL/PLT output (`CNC - Quick Start`, `CNC - Plate`, `CNC - Cutter`, `CNC - Rough and Finish`). The older zigzag tool `CNC - Program` is hidden from 2.0.5; its example is in `EXAMPLE FILES/99 - ARCHIVE`.
+- **Roughing, finishing, cutting out** – topographies and reliefs from a plate on the Zünd G3 with two cutters, an automatic change of the cutter and tabs, simulated before milling, HPGL/PLT output (`Example 9 - Milling on the Zünd`, `CNC - Plate`, `CNC - Cutter`, `CNC - Rough and Finish`). The older zigzag tool `CNC - Program` is hidden from 2.0.5; its example is in `EXAMPLE FILES/99 - ARCHIVE`.
 - **Formwork** – the `Formwork` tab plans milled formwork from stacked boards, with a bill of materials and export.
 - **One-click setup** – the installer sets up all plugins and the KUKA KR120 robot library on Windows and macOS.
 - **Machine guides** – operating and troubleshooting guides for every supported machine (German and English).
@@ -349,7 +350,7 @@ Contains the house definition for the Weber DXR25 and the Ginger One (version 2)
    |---|---|
    | Double-click `Install Windows.bat` (if Windows shows *Windows protected your PC*: **More info** → **Run anyway**) | Double-click `LARGER.slicer Installer.pkg` (signed and notarized by Apple) |
 
-3. Start Rhino, create a file in **millimeters**, open Grasshopper and open `LARGERslicer Weber Robot and Ginger V2.gh` from the `SETUP` folder (it needs only LARGER.slicer, version 2.0 or newer). Or place `Quick Start` from the Slicer tab on an empty canvas. The first version of the house definition, which needs Robots and Pufferfish, is in `EXAMPLE FILES/99 - ARCHIVE`.
+3. Start Rhino, create a file in **millimeters**, open Grasshopper and open `LARGERslicer Weber Robot and Ginger V2.gh` from the `SETUP` folder (it needs only LARGER.slicer, version 2.0 or newer). Or place one of `Example 1` to `Example 9` from the Quick Start section of the LARGER tab on an empty canvas. The first version of the house definition, which needs Robots and Pufferfish, is in `EXAMPLE FILES/99 - ARCHIVE`.
 
 The installer installs **LARGERslicer** (from the package that comes with the download), **Robots** and **Pufferfish** (from the Rhino Package Manager) and copies the KUKA KR120 robot library (`KR120_R2700_2`) to the folder the Robots plugin reads. It can be run again at any time and then only updates what is outdated.
 
@@ -431,6 +432,7 @@ The first version (`LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`,
 | `Path Check` is not OK | Its report names the layer and the place; change bead width, layer height or the part, or add `Support Fins` / `Self Supporting Envelope` |
 | G-code file does not appear | Click `Save G-code` on `Machine G-code` and check `File` (empty = the desktop) |
 | G-code extrudes too much or too little | With `Machine G-code` the machine's extrusion profile counts: set the calibrated factor as `Extrusion Factor` on `Machine` |
+| Weber HMI: `Länge des Strings überschritten`, `RECIPE_Name(n).Visible`, `Index außerhalb des gültigen Bereichs` in `GCode_ReadConfig`, robot stops at the start | File name too long or not plain, or Mac line ends: [The control does not load the file](LARGERslicer/documentations/KUKA_ROBOT_TROUBLESHOOTING.md#issue-the-control-does-not-load-the-file-länge-des-strings-überschritten-gcode_readconfig) |
 | DXR File Health Check returns **NO GO** | Fix file name / path, export again and check until **GO** |
 | UR: `Upload to robot` sends nothing | The program must be OK first (Report of `Robot Program`); on an e-Series the robot has to be in remote control |
 | DXR25: robot not mastered / external axis E1 (KSS01347, KSS00106, KSS15047) | [Robot Not Mastered (E1)](LARGERslicer/documentations/KUKA_ROBOT_TROUBLESHOOTING.md#issue-robot-not-mastered-e1) – a program reset alone does not help |

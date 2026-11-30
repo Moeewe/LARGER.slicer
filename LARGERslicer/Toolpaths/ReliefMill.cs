@@ -96,7 +96,22 @@ namespace LARGERslicer.Toolpaths
 
         private void Remark(string s) => Messages.Add(new KeyValuePair<int, string>(0, s));
         private void Warning(string s) => Messages.Add(new KeyValuePair<int, string>(1, s));
-        private void Error(string s) => Messages.Add(new KeyValuePair<int, string>(2, s));
+        private void Error(string s) => Error(null, s);
+        /// <summary>A stop, with a few words for the component ("plate too thick for the cutter").</summary>
+        private void Error(string title, string s)
+        {
+            if (StopTitle == null) StopTitle = title ?? Short(s);
+            Messages.Add(new KeyValuePair<int, string>(2, s));
+        }
+        /// <summary>The reason of the first stop in a few words, for the label of the component; null = no stop.</summary>
+        public string StopTitle;
+        private static string Short(string s)
+        {
+            int i = s.IndexOfAny(new[] { '.', ':' });
+            string t = i > 0 ? s.Substring(0, i) : s;
+            return t.Length > 60 ? t.Substring(0, 57) + "..." : t;
+        }
+        private static string S(string english, string german) => Lang.Say(english, german);
 
         // ---- height field
         private int _nx, _ny;
@@ -115,17 +130,18 @@ namespace LARGERslicer.Toolpaths
             int changes = 0;
             for (int i = 1; i < Operations.Count; i++) if (Operations[i].Cutter.Name != Operations[i - 1].Cutter.Name) changes++;
             var stop = Messages.Where(m => m.Key == 2).Select(m => m.Value).ToList();
-            Report.Insert(0, stop.Count > 0 ? "STOP, nothing is written: " + string.Join(" ", stop)
-                : Inv.F($"READY: about {Minutes:0} min, {changes} change(s) of the cutter, at most {MaxGouge:0.00} mm too deep.") + (Plt.Length == 0 ? " One file per cutter." : ""));
+            Report.Insert(0, stop.Count > 0 ? S("STOP, nothing is written: ", "STOPP, es wird nichts geschrieben: ") + string.Join(" ", stop)
+                : S(Inv.F($"READY: about {Minutes:0} min, {changes} change(s) of the cutter, at most {MaxGouge:0.00} mm too deep."),
+                    Inv.F($"BEREIT: etwa {Minutes:0} min, {changes} Fräserwechsel, höchstens {MaxGouge:0.00} mm zu tief.")) + (Plt.Length == 0 ? S(" One file per cutter.", " Eine Datei pro Fräser.") : ""));
         }
 
         private void Calculate()
         {
-            if (Part == null || Part.Faces.Count == 0) { Error("No model. Connect a mesh, surface, Brep or SubD to Model."); return; }
-            if (Rough == null && Finish == null) { Error("Connect a cutter to Rough Cutter and one to Finish Cutter (CNC - Cutter)."); return; }
+            if (Part == null || Part.Faces.Count == 0) { Error(S("no model", "kein Modell"), S("No model. Connect your part (mesh, surface, Brep or SubD) to Model.", "Kein Modell. Dein Bauteil (Mesh, Fläche, Brep oder SubD) an 'Modell' anschließen.")); return; }
+            if (Rough == null && Finish == null) { Error(S("no cutter", "kein Fräser"), S("No cutter. Connect a CNC - Cutter to Rough Cutter (flat, e.g. R206-A) and one to Finish Cutter (a ball, e.g. Ball 6).", "Kein Fräser. Einen 'CNC - Fräser' an 'Schruppfräser' anschließen (flach, z. B. R206-A) und einen an 'Schlichtfräser' (Kugel, z. B. Ball 6).")); return; }
             if (Plate == null) Plate = new MillPlate();
             string problem = Plate.Problem();
-            if (problem != null) { Error(problem); return; }
+            if (problem != null) { Error(S("check the plate", "Platte prüfen"), problem); return; }
             MaterialThickness = Plate.Thickness;
             if (!Check()) return;
             Part = Part.DuplicateMesh();
@@ -137,29 +153,38 @@ namespace LARGERslicer.Toolpaths
             _floor = box.Min.Z;
             if (_floor < -0.005)
             {
-                Error(Plate.Height == 0
-                    ? Inv.F($"The model is {high:0.0} mm high, the plate only {MaterialThickness:0.0} mm thick. Take a thicker plate (at least {high + 2:0} mm) or scale the model. Nothing is written.")
-                    : Inv.F($"The model goes down to Z {_floor:0.00}. Z 0 is the table: the cutter would cut into it. Move the model up, or set Height of CNC - Plate to 'Level with the top'. Nothing is written."));
+                if (Plate.Height == 0)
+                    Error(S("model higher than the plate", "Modell höher als die Platte"), S(
+                        Inv.F($"The model is {high:0.#} mm high, but the plate is only {MaterialThickness:0.#} mm thick. Take a plate of at least {high + 2:0} mm, or scale the model down to at most {Math.Max(0, MaterialThickness - 2):0} mm."),
+                        Inv.F($"Das Modell ist {high:0.#} mm hoch, die Platte aber nur {MaterialThickness:0.#} mm dick. Eine Platte von mindestens {high + 2:0} mm nehmen oder das Modell auf höchstens {Math.Max(0, MaterialThickness - 2):0} mm verkleinern.")));
+                else
+                    Error(S("model below the table", "Modell unter dem Tisch"), S(
+                        Inv.F($"The model reaches {-_floor:0.#} mm below the table (Z 0): the cutter would mill into the table. Set Height of CNC - Plate to 'Level with the top of the plate', or move the model up."),
+                        Inv.F($"Das Modell reicht {-_floor:0.#} mm unter den Tisch (Z 0): der Fräser würde in den Tisch fräsen. Bei 'CNC - Platte' unter 'Höhe' 'Bündig mit der Oberseite der Platte' wählen oder das Modell nach oben schieben.")));
                 return;
             }
             if (box.Max.Z > MaterialThickness + 0.005)
-                Warning(Inv.F($"The model sticks out of the plate by {box.Max.Z - MaterialThickness:0.0} mm: that part cannot be milled."));
+                Warning(S(Inv.F($"The top {box.Max.Z - MaterialThickness:0.#} mm of the model stick out of the plate and are not milled. Take a thicker plate, or set Height of CNC - Plate so the model lies in it."),
+                          Inv.F($"Die obersten {box.Max.Z - MaterialThickness:0.#} mm des Modells ragen aus der Platte und werden nicht gefräst. Eine dickere Platte nehmen oder bei 'CNC - Platte' unter 'Höhe' das Modell in die Platte legen.")));
             Cutter saw = Rough ?? Finish;
             double round = CutOut ? saw.Diameter : 0;
             if (box.Min.X - round < Plate.X - 0.005 || box.Min.Y - round < Plate.Y - 0.005 || box.Max.X + round > Plate.X + Plate.Length + 0.005 || box.Max.Y + round > Plate.Y + Plate.Width + 0.005)
             {
-                string text = Inv.F($"The model ({box.Max.X - box.Min.X:0.#} x {box.Max.Y - box.Min.Y:0.#} mm){(CutOut ? Inv.F($" and the cut around it ({saw.Diameter:0.#} mm on every side)") : "")} does not lie in the plate ({Plate.Length:0.#} x {Plate.Width:0.#} mm). It needs at least {box.Max.X - box.Min.X + 2 * round:0} x {box.Max.Y - box.Min.Y + 2 * round:0} mm, and Placement of CNC - Plate has to put it there.");
-                if (CutOut) { Error(text + " Nothing is written."); return; }
+                string text = S(Inv.F($"Plate too small: the model is {box.Max.X - box.Min.X:0.#} x {box.Max.Y - box.Min.Y:0.#} mm{(CutOut ? Inv.F($", with the cut around it {box.Max.X - box.Min.X + 2 * round:0} x {box.Max.Y - box.Min.Y + 2 * round:0} mm") : "")}, the plate {Plate.Length:0.#} x {Plate.Width:0.#} mm. Take a larger plate (Length and Width of CNC - Plate), scale the model down, or check Placement of CNC - Plate."),
+                                Inv.F($"Platte zu klein: das Modell ist {box.Max.X - box.Min.X:0.#} x {box.Max.Y - box.Min.Y:0.#} mm{(CutOut ? Inv.F($", mit dem Schnitt rundum {box.Max.X - box.Min.X + 2 * round:0} x {box.Max.Y - box.Min.Y + 2 * round:0} mm") : "")}, die Platte {Plate.Length:0.#} x {Plate.Width:0.#} mm. Eine größere Platte nehmen ('Länge' und 'Breite' bei 'CNC - Platte'), das Modell verkleinern oder 'Platzierung' bei 'CNC - Platte' prüfen."));
+                if (CutOut) { Error(S("plate too small", "Platte zu klein"), text); return; }
                 Warning(text);
             }
             if (CutOut && Hold != HoldFree)
             {
                 double frame = Math.Min(Math.Min(box.Min.X - round - Plate.X, box.Min.Y - round - Plate.Y), Math.Min(Plate.X + Plate.Length - box.Max.X - round, Plate.Y + Plate.Width - box.Max.Y - round));
                 if (frame < FrameMin - 0.005)
-                    Warning(Inv.F($"Only {Math.Max(0, frame):0.0} mm of the plate stay as a frame round the cut. The part hangs on it: {FrameMin:0} mm should stay, a plate of {box.Max.X - box.Min.X + 2 * (round + FrameMin):0} x {box.Max.Y - box.Min.Y + 2 * (round + FrameMin):0} mm does it. Or choose 'Stays in the plate'."));
+                    Warning(S(Inv.F($"Frame too narrow: only {Math.Max(0, frame):0.#} mm of plate stay around the cut, {FrameMin:0} mm are needed so the rest of the plate stays stiff and holds the part. Take a plate of at least {box.Max.X - box.Min.X + 2 * (round + FrameMin):0} x {box.Max.Y - box.Min.Y + 2 * (round + FrameMin):0} mm, or choose Hold 'Stays in the plate' (then the part is not cut out)."),
+                              Inv.F($"Rand zu schmal: um den Schnitt bleiben nur {Math.Max(0, frame):0.#} mm Platte stehen, {FrameMin:0} mm braucht es, damit die Restplatte stabil bleibt und das Teil hält. Eine Platte von mindestens {box.Max.X - box.Min.X + 2 * (round + FrameMin):0} x {box.Max.Y - box.Min.Y + 2 * (round + FrameMin):0} mm nehmen oder bei 'Halterung' 'Bleibt in der Platte' wählen (dann wird das Teil nicht ausgeschnitten).")));
             }
             MinBase = _floor;
-            if (_floor < 2.0 && !CutOut) Remark(Inv.F($"Only {_floor:0.0} mm of the plate are left at the thinnest place."));
+            if (_floor < 2.0 && !CutOut) Remark(S(Inv.F($"Only {_floor:0.#} mm of plate stay under the deepest point: it may break there. Take a thicker plate or make the relief less deep."),
+                                                  Inv.F($"Unter der tiefsten Stelle bleiben nur {_floor:0.#} mm Platte: dort kann sie brechen. Eine dickere Platte nehmen oder das Relief flacher machen.")));
             Report.Add(Inv.F($"{Plate}. Model {box.Max.X - box.Min.X:0.#} x {box.Max.Y - box.Min.Y:0.#} x {high:0.#} mm, at X {box.Min.X:0.#}, Y {box.Min.Y:0.#}; {MaterialThickness - _floor:0.0} mm deep at most, {_floor:0.0} mm of the plate stay below it."));
 
             Raster(box);
@@ -190,7 +215,8 @@ namespace LARGERslicer.Toolpaths
             {
                 MaxBeforeFinish = Engagement(Block());
                 if (MaxBeforeFinish > 1.5 * Finish.Diameter)
-                    Warning(Inv.F($"Finish only: in a raw block '{Finish.Name}' would cut up to {MaxBeforeFinish:0.0} mm deep in one go. Connect a Rough Cutter, unless the block is roughed already."));
+                    Warning(S(Inv.F($"Only a finishing cutter: in a raw block '{Finish.Name}' would cut up to {MaxBeforeFinish:0.#} mm deep in one pass and may break. Connect a flat cutter to Rough Cutter as well, unless the block is roughed already."),
+                              Inv.F($"Nur ein Schlichtfräser: im rohen Block würde '{Finish.Name}' bis {MaxBeforeFinish:0.#} mm tief in einem Gang fräsen und kann brechen. Zusätzlich einen flachen Fräser an 'Schruppfräser' anschließen, außer der Block ist schon vorgefräst.")));
             }
             if (Finish != null)
             {
@@ -212,9 +238,10 @@ namespace LARGERslicer.Toolpaths
             foreach (var c in new[] { Rough, Finish })
             {
                 if (c == null) continue;
-                if (!(c.Diameter > 0)) { Error($"Cutter '{c.Name}' has no diameter."); return false; }
-                if (c.ToolPosition != 11 && c.ToolPosition != 21 && c.ToolPosition != 31) { Error($"Cutter '{c.Name}': the slot of the router module must be 11, 21 or 31."); return false; }
-                if (c.RouterBit < 0 || c.RouterBit > 18) { Error($"Cutter '{c.Name}': Magazine is 11-18 for the places 1-8, 1-10 for a change by hand, 0 for not set."); return false; }
+                if (!(c.Diameter > 0)) { Error(S("cutter without diameter", "Fräser ohne Durchmesser"), S($"Cutter '{c.Name}' has no diameter: set Diameter on CNC - Cutter.", $"Fräser '{c.Name}' hat keinen Durchmesser: 'Durchmesser' bei 'CNC - Fräser' setzen.")); return false; }
+                if (c.Shape == Cutter.V) { Error(S("wrong kind of cutter", "falsche Fräserart"), S($"'{c.Name}' is a V-groove or engraving bit and cannot mill a relief. Choose a flat cutter (e.g. R206-A) for roughing and a ball (e.g. Ball 6) for finishing.", $"'{c.Name}' ist ein V-Nut- oder Gravurfräser und kann kein Relief fräsen. Zum Schruppen einen flachen Fräser wählen (z. B. R206-A), zum Schlichten eine Kugel (z. B. Ball 6).")); return false; }
+                if (c.ToolPosition != 11 && c.ToolPosition != 21 && c.ToolPosition != 31) { Error(S("wrong module", "falsches Modul"), S($"Module of '{c.Name}' must be 11 (left), 21 (middle) or 31 (right); at the FH Muenster it is 31.", $"'Modul' von '{c.Name}' muss 11 (links), 21 (Mitte) oder 31 (rechts) sein; an der FH Münster ist es 31.")); return false; }
+                if (c.RouterBit < 0 || c.RouterBit > 18) { Error(S("wrong magazine place", "falscher Magazinplatz"), S($"Magazine of '{c.Name}' is {c.RouterBit}: allowed are 11 to 18 (magazine places 1 to 8), 1 to 10 (changed by hand) or 0 (not set).", $"'Magazin' von '{c.Name}' ist {c.RouterBit}: erlaubt sind 11 bis 18 (Magazinplätze 1 bis 8), 1 bis 10 (von Hand gewechselt) oder 0 (nicht gesetzt).")); return false; }
             }
             Stock = Math.Max(0, Stock);
             if (Rough != null)
@@ -222,20 +249,26 @@ namespace LARGERslicer.Toolpaths
                 RoughStepover = Rough.Stepover > 0 ? Rough.Stepover : 0.45 * Rough.Diameter;
                 if (RoughStepover > 0.5 * Rough.Diameter && RoughPattern == 0)
                 {
-                    Remark(Inv.F($"Rings of '{Rough.Name}' lie at most half its diameter apart, or posts would stay in the corners: {0.5 * Rough.Diameter:0.##} mm is used."));
+                    Remark(S(Inv.F($"The paths of '{Rough.Name}' were set {0.5 * Rough.Diameter:0.##} mm apart (half its diameter): wider apart, small posts would stay standing in the corners."),
+                             Inv.F($"Die Bahnen von '{Rough.Name}' liegen jetzt {0.5 * Rough.Diameter:0.##} mm auseinander (halber Durchmesser): weiter auseinander blieben in den Ecken kleine Stifte stehen.")));
                     RoughStepover = 0.5 * Rough.Diameter;
                 }
                 RoughStepover = Math.Min(RoughStepover, 0.95 * Rough.Diameter);
             }
             Cutter saw = Rough ?? Finish;
             StepDown = saw.StepDown > 0 ? saw.StepDown : Plate.Share * saw.Diameter;
-            if (saw.CuttingLength > 0 && StepDown > saw.CuttingLength) { Error(Inv.F($"Step Down ({StepDown:0.##} mm) is longer than the cutting edge of '{saw.Name}' ({saw.CuttingLength:0.##} mm).")); return false; }
-            if (StepDown > 1.5 * saw.Diameter) Warning(Inv.F($"Step Down ({StepDown:0.##} mm) is more than 1.5 x the diameter of '{saw.Name}'. {Plate.Share * saw.Diameter:0.#} mm is a start value for {Plate.MaterialName}."));
+            if (saw.CuttingLength > 0 && StepDown > saw.CuttingLength) { Error(S("Step Down too deep", "Step Down zu tief"), S(Inv.F($"'{saw.Name}' should take {StepDown:0.##} mm per pass, but its cutting edge is only {saw.CuttingLength:0.##} mm long: the shank would rub. Set Step Down on CNC - Cutter to at most {saw.CuttingLength:0.##} mm (0 = automatic)."),
+                                                                     Inv.F($"'{saw.Name}' soll {StepDown:0.##} mm pro Gang nehmen, seine Schneide ist aber nur {saw.CuttingLength:0.##} mm lang: der Schaft würde reiben. 'Zustellung' bei 'CNC - Fräser' auf höchstens {saw.CuttingLength:0.##} mm stellen (0 = automatisch)."))); return false; }
+            Report.Add(S(Inv.F($"'{saw.Name}' takes {StepDown:0.##} mm per pass (") + (saw.StepDown > 0 ? "Step Down set on CNC - Cutter)." : Inv.F($"automatic: {Plate.Share:0.##} x its diameter for {Plate.MaterialName}; set it with Step Down on CNC - Cutter).")),
+                         Inv.F($"'{saw.Name}' nimmt {StepDown:0.##} mm pro Fräsgang (") + (saw.StepDown > 0 ? "'Zustellung' bei 'CNC - Fräser')." : Inv.F($"automatisch: {Plate.Share:0.##} x Durchmesser für {Plate.MaterialName}; einstellbar mit 'Zustellung' bei 'CNC - Fräser')."))));
+            if (StepDown > 1.5 * saw.Diameter) Warning(S(Inv.F($"'{saw.Name}' takes {StepDown:0.##} mm per pass, more than 1.5 x its diameter: it may break, or melt the material. {Plate.Share * saw.Diameter:0.#} mm is a good start for {Plate.MaterialName}: set Step Down on CNC - Cutter."),
+                                                         Inv.F($"'{saw.Name}' nimmt {StepDown:0.##} mm pro Gang, mehr als 1,5 x seinen Durchmesser: er kann brechen oder das Material schmelzen. {Plate.Share * saw.Diameter:0.#} mm sind ein guter Start für {Plate.MaterialName}: 'Zustellung' bei 'CNC - Fräser' einstellen.")));
             if (Finish != null)
             {
                 FinishStepover = Math.Max(0.05, Finish.Stepover > 0 ? Finish.Stepover : Finish.Diameter / 10.0);
-                if (FinishStepover > 0.7 * Finish.Diameter) Warning(Inv.F($"Stepover ({FinishStepover:0.##} mm) is wide for '{Finish.Name}': the paths stay visible."));
-                if (Finish.Shape != Cutter.Ball) Remark($"'{Finish.Name}' is a flat cutter: slopes get small steps. A ball cutter leaves them smoother.");
+                if (FinishStepover > 0.7 * Finish.Diameter) Warning(S(Inv.F($"The finishing paths of '{Finish.Name}' lie {FinishStepover:0.##} mm apart: the lines will stay visible. For a smooth surface set Stepover on CNC - Cutter to about {Finish.Diameter / 10:0.#} mm (takes longer)."),
+                                                                      Inv.F($"Die Schlichtbahnen von '{Finish.Name}' liegen {FinishStepover:0.##} mm auseinander: die Linien bleiben sichtbar. Für eine glatte Fläche 'Linienabstand' bei 'CNC - Fräser' auf etwa {Finish.Diameter / 10:0.#} mm stellen (dauert länger).")));
+                if (Finish.Shape != Cutter.Ball) Remark(S($"'{Finish.Name}' is flat: slopes get small steps. A ball cutter (e.g. Ball 6) leaves them smooth.", $"'{Finish.Name}' ist flach: Schrägen bekommen kleine Stufen. Ein Kugelfräser (z. B. Ball 6) macht sie glatt."));
             }
             return true;
         }
@@ -295,7 +328,7 @@ namespace LARGERslicer.Toolpaths
                     if (px < Plate.X - 1e-6 || py < Plate.Y - 1e-6 || px > x1 + 1e-6 || py > y1 + 1e-6) { over = true; continue; }
                     _h[i] = g[i];
                 }
-            if (over) Warning("The sloped border runs over the edge of the plate. Take a larger plate or a smaller model.");
+            if (over) Warning(S("The sloped border reaches over the edge of the plate. Take a larger plate or a smaller model.", "Der schräge Rand reicht über die Plattenkante. Eine größere Platte oder ein kleineres Modell nehmen."));
             Report.Add(Inv.F($"Border: a slope of 45 degrees from the model up to the top of the plate, at most {MaterialThickness - _floor:0.#} mm wide."));
         }
 
@@ -527,7 +560,7 @@ namespace LARGERslicer.Toolpaths
             float[] cl = DropCutter(Rough, stock);
             double min = double.MaxValue;
             for (int i = 0; i < cl.Length; i++) if (!float.IsNaN(cl[i]) && cl[i] < min) min = cl[i];
-            if (min >= MaterialThickness - 0.01) { Remark("Nothing to rough: the part fills the material."); return; }
+            if (min >= MaterialThickness - 0.01) { Remark(S("Nothing to rough: the model fills the whole plate.", "Nichts zu schruppen: das Modell füllt die ganze Platte.")); return; }
             CheckDepth(Rough, min);
             var op = new Operation { Name = "Rough", Cutter = Rough, Feed = FeedOf(Rough), Rpm = RpmOf(Rough) };
             int levels = Levels(op, cl, null, min, StepDown, RoughStepover, RoughPattern, RoughAngle, out double step);
@@ -936,7 +969,7 @@ namespace LARGERslicer.Toolpaths
             var op = new Operation { Name = "Rest", Cutter = Finish, Feed = FeedOf(Finish), Rpm = RpmOf(Finish) };
             // only where more is left than the finishing pass may take
             for (int i = 0; i < material.Length; i++) if (!float.IsNaN(material[i]) && material[i] - cl[i] < 0.7 * limit) material[i] = float.NegativeInfinity;
-            Levels(op, cl, material, min, Math.Min(StepDown, 0.5 * Finish.Diameter), 0.45 * Finish.Diameter, 0, FinishAngle, out double step);
+            Levels(op, cl, material, min, Finish.StepDown > 0 ? Math.Min(Finish.StepDown, Finish.CuttingLength > 0 ? Finish.CuttingLength : Finish.StepDown) : Math.Min(StepDown, 0.5 * Finish.Diameter), 0.45 * Finish.Diameter, 0, FinishAngle, out double step);
             if (op.Cuts.Count == 0) return;
             Operations.Add(op);
             Report.Add(Inv.F($"Rest: {Finish.Name} takes out what the thick cutter did not reach (up to {MaxBeforeFinish:0.0} mm), levels of {step:0.##} mm, {op.Cuts.Count} cuts, {op.Length / 1000:0.0} m."));
@@ -1004,7 +1037,7 @@ namespace LARGERslicer.Toolpaths
             PathsD foot = ZundMill.Footprint(Part);
             // holes through the model are cut out as well, first; holes the cutter does not fit into stay
             PathsD loops = foot.Count == 0 ? null : Clipper.InflatePaths(foot, c.Diameter / 2.0, JoinType.Round, EndType.Polygon, 2.0, 4, 0.01);
-            if (loops == null || loops.Count == 0) { Warning("The outline of the model could not be found: it is not cut out."); return; }
+            if (loops == null || loops.Count == 0) { Warning(S("The outline of the model was not found, so it is not cut out. Check that the model is closed and seen from above has one outline.", "Der Umriss des Modells wurde nicht gefunden, es wird nicht ausgeschnitten. Prüfen, ob das Modell geschlossen ist und von oben einen Umriss hat.")); return; }
             int tabs = Hold == HoldTabs ? Math.Max(0, Math.Min(40, Tabs)) : 0;
             double skin = Hold == HoldSkin ? Math.Max(0.1, Math.Min(0.4 * MaterialThickness, HoldHeight > 0 ? HoldHeight : 0.6)) : 0;
             CheckDepth(c, skin);
@@ -1015,7 +1048,7 @@ namespace LARGERslicer.Toolpaths
             var op = new Operation { Name = "Cut out", Cutter = c, Feed = FeedOf(c), Rpm = RpmOf(c) };
             int made = 0;
             int inner = loops.Count(q => Clipper.Area(q) < 0), holes = foot.Count(q => Clipper.Area(q) < 0);
-            if (holes > inner) Remark(Inv.F($"{holes - inner} hole(s) through the model are narrower than '{c.Name}' ({c.Diameter:0.#} mm) and are not cut out."));
+            if (holes > inner) Remark(S(Inv.F($"{holes - inner} hole(s) in the model are narrower than '{c.Name}' ({c.Diameter:0.#} mm) and stay closed."), Inv.F($"{holes - inner} Loch/Löcher im Modell sind schmaler als '{c.Name}' ({c.Diameter:0.#} mm) und bleiben zu.")));
             foreach (var path in loops.OrderBy(q => Clipper.Area(q) > 0 ? 1 : 0))
             {
                 if (Math.Abs(Clipper.Area(path)) < 0.01) continue;
@@ -1062,7 +1095,13 @@ namespace LARGERslicer.Toolpaths
             if (op.Cuts.Count == 0) return;
             Operations.Add(op);
             Report.Add(Inv.F($"Cut out: {c.Name}, {op.Cuts.Count} loop(s){(inner > 0 ? Inv.F($", {inner} of them in holes") : "")}, {levels} level(s) of {step:0.##} mm {(skin > 0 ? Inv.F($"; a skin of {skin:0.##} mm stays at the bottom and holds it") : made > 0 ? Inv.F($"down to the table; {made} tab(s) {wide:0.#} mm wide and {tabHeight:0.#} mm high hold it") : "down to the table")}."));
-            if (made == 0 && skin <= 0) Warning("No tabs: the part is loose at the end of the cut. The vacuum has to hold it.");
+            if (made == 0 && skin <= 0)
+            {
+                string loose = S("The part is cut out without tabs: at the end it lies loose and only the vacuum holds it; the cutter may catch it. ",
+                                 "Das Teil wird ohne Haltestege ausgeschnitten: am Ende liegt es lose und nur das Vakuum hält es; der Fräser kann es mitreißen. ");
+                if (Hold == HoldFree) Remark(loose + S("(Hold 'Cut out, loose' is chosen.)", "('Hold' steht auf 'Cut out, loose'.)"));
+                else Warning(loose + S("Set Tabs on CNC - Rough and Finish to 4, or choose Hold 'Cut out, a thin skin holds it'.", "'Haltestege' bei 'CNC - Schruppen und Schlichten' auf 4 stellen oder bei 'Halterung' 'Ausgeschnitten, eine dünne Haut hält es' wählen."));
+            }
         }
 
         private static void Along(Polyline loop, double len, double from, double to, Action<Point3d, double, double> add)
@@ -1125,13 +1164,19 @@ namespace LARGERslicer.Toolpaths
         {
             double depth = MaterialThickness - minZ;
             if (c.MaxSurfaceDepth > 0 && depth > c.MaxSurfaceDepth + 0.005)
-                Error(Inv.F($"'{c.Name}' cannot reach {depth:0.0} mm below the top of the material: it goes {c.MaxSurfaceDepth:0.0} mm deep."));
+                Error(S("plate too thick for the cutter", "Platte zu dick für den Fräser"), S(
+                    Inv.F($"Plate too thick for the cutter: the cut has to go {depth:0.#} mm deep, '{c.Name}' reaches only {c.MaxSurfaceDepth:0.#} mm (as long as its cutting edge). Either take a plate of at most {c.MaxSurfaceDepth:0.#} mm (Thickness of CNC - Plate), or choose Hold 'Stays in the plate' with Height 'Level with the top of the plate' and a model at most {c.MaxSurfaceDepth:0.#} mm high."),
+                    Inv.F($"Platte zu dick für den Fräser: der Schnitt muss {depth:0.#} mm tief gehen, '{c.Name}' reicht nur {c.MaxSurfaceDepth:0.#} mm (so lang wie seine Schneide). Entweder eine Platte von höchstens {c.MaxSurfaceDepth:0.#} mm nehmen ('Dicke' bei 'CNC - Platte') oder bei 'Halterung' 'Bleibt in der Platte' wählen, bei 'Höhe' 'Bündig mit der Oberseite der Platte' und ein Modell von höchstens {c.MaxSurfaceDepth:0.#} mm Höhe.")));
             else if (minZ < 0.1 && MaterialThickness > c.MaxCuttingDepth + 0.005)
-                Error(Inv.F($"'{c.Name}' cuts through {c.MaxCuttingDepth:0.0} mm at most (the suction bell stands 3.3 mm above the plate); the plate is {MaterialThickness:0.0} mm. Take a thinner plate, let the part stay in the plate (Hold), or take a longer cutter (CNC - Own Cutter)."));
+                Error(S("plate too thick to cut through", "Platte zu dick zum Durchschneiden"), S(
+                    Inv.F($"Plate too thick to cut through: it is {MaterialThickness:0.#} mm, '{c.Name}' cuts through {c.MaxCuttingDepth:0.#} mm at most. Take a plate of at most {c.MaxCuttingDepth:0.#} mm, or choose Hold 'Stays in the plate'."),
+                    Inv.F($"Platte zu dick zum Durchschneiden: sie ist {MaterialThickness:0.#} mm, '{c.Name}' schneidet höchstens {c.MaxCuttingDepth:0.#} mm durch. Eine Platte von höchstens {c.MaxCuttingDepth:0.#} mm nehmen oder bei 'Halterung' 'Bleibt in der Platte' wählen.")));
             else if (depth > c.MaxCuttingDepth + 0.005)
-                Warning(Inv.F($"'{c.Name}' has to go {depth:0.0} mm deep, {c.MaxCuttingDepth:0.0} mm is what it surely reaches with the suction bell above the material. Check the reach at the machine, or take thinner material."));
+                Warning(S(Inv.F($"'{c.Name}' has to go {depth:0.#} mm deep; {c.MaxCuttingDepth:0.#} mm it surely reaches. Check the reach at the machine, or take a thinner plate."),
+                          Inv.F($"'{c.Name}' muss {depth:0.#} mm tief gehen; sicher reicht er {c.MaxCuttingDepth:0.#} mm. An der Maschine prüfen oder eine dünnere Platte nehmen.")));
             double rpm = RpmOf(c);
-            if (rpm < 7000 || rpm > 50000) Warning(Inv.F($"'{c.Name}': {rpm:0} RPM is outside the range of the RM-A (7000 to 50000)."));
+            if (rpm < 7000 || rpm > 50000) Warning(S(Inv.F($"'{c.Name}' should turn at {rpm:0} RPM; the router of the Zünd (RM-A) runs 7000 to 50000. Set Spindle Speed on CNC - Cutter."),
+                                                     Inv.F($"'{c.Name}' soll mit {rpm:0} U/min drehen; die Frässpindel der Zünd (RM-A) kann 7000 bis 50000. 'Spindeldrehzahl' bei 'CNC - Fräser' einstellen.")));
         }
 
         private void CheckTable()
@@ -1139,7 +1184,8 @@ namespace LARGERslicer.Toolpaths
             var b = BoundingBox.Empty;
             foreach (var op in Operations) foreach (var c in op.Cuts) b.Union(new BoundingBox(c.Points));
             if (b.Min.X < -0.005 || b.Min.Y < -0.005 || b.Max.X > ZundMill.TableX + 0.005 || b.Max.Y > ZundMill.TableY + 0.005)
-                Warning(Inv.F($"The path leaves the table of the Zünd G3 ({ZundMill.TableX:0} x {ZundMill.TableY:0} mm): X {b.Min.X:0.0} to {b.Max.X:0.0}, Y {b.Min.Y:0.0} to {b.Max.Y:0.0}. Move the part."));
+                Warning(S(Inv.F($"The paths leave the table of the Zünd G3 ({ZundMill.TableX:0} x {ZundMill.TableY:0} mm): X {b.Min.X:0.#} to {b.Max.X:0.#}, Y {b.Min.Y:0.#} to {b.Max.Y:0.#}. Move the plate (Placement of CNC - Plate)."),
+                          Inv.F($"Die Bahnen verlassen den Tisch der Zünd G3 ({ZundMill.TableX:0} x {ZundMill.TableY:0} mm): X {b.Min.X:0.#} bis {b.Max.X:0.#}, Y {b.Min.Y:0.#} bis {b.Max.Y:0.#}. Die Platte verschieben ('Platzierung' bei 'CNC - Platte').")));
         }
 
         // ================================================================ simulation
@@ -1152,7 +1198,8 @@ namespace LARGERslicer.Toolpaths
             MaxGouge = Math.Max(0, -low);
             Report.Add(Inv.F($"Simulated: {MeanLeft:0.00} mm left on average, {MaxLeft:0.0} mm at most (inner corners the cutter does not reach), {MaxGouge:0.00} mm cut too deep at most (grid {_d:0.##} mm)."));
             if (Finish != null && MaxLeft > 0.6)
-                Remark(Inv.F($"Up to {MaxLeft:0.0} mm stay in places where '{Finish.Name}' ({Finish.Diameter:0.#} mm) does not fit in: inner corners, foot of walls, narrow valleys. A smaller ball reaches further in."));
+                Remark(S(Inv.F($"Up to {MaxLeft:0.#} mm of material stay where '{Finish.Name}' ({Finish.Diameter:0.#} mm) does not fit: inner corners, foot of walls, narrow valleys. A smaller ball (e.g. Ball 3) reaches further in."),
+                         Inv.F($"Bis zu {MaxLeft:0.#} mm Material bleiben stehen, wo '{Finish.Name}' ({Finish.Diameter:0.#} mm) nicht hinpasst: Innenecken, Fuß von Wänden, enge Täler. Eine kleinere Kugel (z. B. Ball 3) kommt weiter hinein.")));
             BuildResult(s);
         }
 
@@ -1309,7 +1356,7 @@ namespace LARGERslicer.Toolpaths
                 sum += t;
             }
             Minutes = sum / 60;
-            if (Minutes > 240) Remark(Inv.F($"About {Minutes / 60:0.0} hours. A thicker ball and a wider Stepover are much faster."));
+            if (Minutes > 240) Remark(S(Inv.F($"Milling takes about {Minutes / 60:0.#} hours. A larger ball or a larger Stepover is much faster."), Inv.F($"Das Fräsen dauert etwa {Minutes / 60:0.#} Stunden. Eine größere Kugel oder ein größerer 'Linienabstand' ist viel schneller.")));
             int lifts = Operations.Sum(o => o.Cuts.Count);
             TravelLength = 0;
             Point3d last = Point3d.Unset;
@@ -1329,10 +1376,10 @@ namespace LARGERslicer.Toolpaths
             var cutters = Operations.Select(o => o.Cutter.Name).Distinct().Count();
             bool numbered = Operations.All(o => o.Cutter.RouterBit > 0);
             var bits = Operations.GroupBy(o => o.Cutter.RouterBit).Where(g => g.Key > 0 && g.Select(o => o.Cutter.Name).Distinct().Count() > 1).ToList();
-            if (bits.Count > 0) { Error("Both cutters have the same place in the magazine: the machine would mill with the wrong one. Set Magazine of CNC - Cutter to where each one really sits."); return; }
+            if (bits.Count > 0) { Error(S("two cutters on one place", "zwei Fräser auf einem Platz"), S("Both cutters are set to the same magazine place: the machine would take the wrong one. Set Magazine on each CNC - Cutter to the place where it really sits, or connect CNC - Tool Magazine.", "Beide Fräser stehen auf demselben Magazinplatz: die Maschine würde den falschen nehmen. 'Magazin' bei jedem 'CNC - Fräser' auf den Platz stellen, an dem er wirklich sitzt, oder 'CNC - Werkzeugmagazin' anschließen.")); return; }
             if (Messages.Any(m => m.Key == 2)) return;
             if (cutters == 1 || numbered) Plt = Program(Operations);
-            else Warning("Magazine is not set on every CNC - Cutter, so there is one file per cutter: change the cutter by hand between the files.");
+            else Warning(S("Magazine is not set on every CNC - Cutter, so there is one file per cutter: change the cutter by hand between the files, or set Magazine.", "'Magazin' ist nicht bei jedem 'CNC - Fräser' gesetzt, darum gibt es eine Datei pro Fräser: zwischen den Dateien den Fräser von Hand wechseln oder 'Magazin' setzen."));
             // one program per stretch with the same cutter
             var part = new List<Operation>();
             foreach (var op in Operations)

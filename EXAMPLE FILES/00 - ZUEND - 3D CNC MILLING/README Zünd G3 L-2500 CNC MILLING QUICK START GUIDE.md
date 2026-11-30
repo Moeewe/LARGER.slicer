@@ -73,7 +73,7 @@
 ⚠️ **CRITICAL OPERATION INFORMATION**
 
 1. **Primary Operation**: Standard cutting and 2D operations should be performed through **Zünd Cut Center** software
-2. **Grasshopper Usage**: the LARGER.slicer components on the **LARGER > CNC** tab (`CNC - Plate`, `CNC - Cutter`, `CNC - Rough and Finish`, or `CNC - Quick Start`) are made for **3D milling of height models** only. The example is `Zünd Rough and Finish (height model).gh` in this folder
+2. **Grasshopper Usage**: the LARGER.slicer components on the **LARGER > CNC** tab (`CNC - Plate`, `CNC - Cutter`, `CNC - Tool Magazine`, `CNC - Rough and Finish`, or `Example 9 - Milling on the Zünd` in the Quick Start section) are made for **3D milling of height models** only. The example is `Zünd Rough and Finish (height model).gh` in this folder
 3. **Material Limitations**: Maximum material thickness: 50mm working height, 60mm opening height
 4. **Safety**: Always follow Zünd safety protocols and ensure proper dust extraction is active
 
@@ -89,21 +89,47 @@ Up to 1.3 a single component, `CNC - Program` with `CNC - Cutter Selector`, made
 
 ## Quick Start: mill a topography in three steps
 
-Place **CNC - Quick Start** (LARGER > CNC) on the canvas, or open `Zünd Rough and Finish (height model).gh`: a topography
+Place **Example 9 - Milling on the Zünd** (LARGER > Quick Start) on the canvas, or open `Zünd Rough and Finish (height model).gh`: a topography
 is roughed out of a plate, finished with a ball and cut out all round at the end.
 
 | Step | Component | What you do |
 |---|---|---|
 | 1 | **CNC - Relief** or *Dein Modell* | choose one of 12 reliefs (site model, facade, scales, vaults ...), or disconnect the wire and right click *Dein Modell* > Set one Geometry: your mesh, surface or Brep, in millimetres, anywhere |
 | 2 | **CNC - Plate** | measure the real plate and type in Length, Width, Thickness; choose Material. The model is put into the middle, its highest point half a millimetre below the top |
-| 3 | **CNC - Cutter** (2x) | one thick flat cutter (R206-A), one ball. **Magazine** = the place in which the cutter really sits. A cutter that is not in the list: from 2.0.5 **Cutter** 6 (own flat) or 7 (own ball) with the inputs Diameter, Cutting Length, Max Depth and Spindle Speed (the old CNC - Own Cutter still opens in old files). **Module**: 11, 21 or 31, the module the router sits in (FH Münster: 31) |
-| 4 | **CNC - Rough and Finish** | read the first line of the report: READY or STOP. STOP says what to change, and nothing is written |
+| 3 | **CNC - Tool Magazine**, **CNC - Cutter** (2x) | The magazine says which bit sits in which place of the machine (Example 9 has it; set it as the machine is loaded, the places can be changed at any time). One thick flat cutter (R206-A), one ball; with the magazine connected they find their place themselves. **Magazine** on the cutter = the place in which the cutter really sits, only needed without the magazine or for a bit changed by hand (1 to 10: the machine stops and asks for it). A cutter that is not in the list: from 2.0.5 **Cutter** 6 (own flat) or 7 (own ball) with the inputs Diameter, Cutting Length, Max Depth and Spindle Speed (the old CNC - Own Cutter still opens in old files). **Module**: 11, 21 or 31, the module the router sits in (FH Münster: 31) |
+| 4 | **CNC - Rough and Finish** | the component shows READY or STOP with the reason (e.g. *STOP: plate too thick for the cutter*); the balloon above it says what to do. Nothing is written while it says STOP. With Rhino in German the messages are German and name the inputs as the German canvas does (Dicke, Halterung, Zustellung ...) |
 | 5 | Rhino | orange = roughing, blue = finishing, red = cutting out, grey = ways with the cutter lifted, and the finished part |
 | 6 | *Save PLT* | the file lands on the Desktop. Load it in Zünd Cut Center |
 
+### For students: three rules for the plate
+
+The longest bit, the 6 mm R206-A, reaches only **22 mm** into the material (its cutting edge). So:
+
+1. **Plate up to 22 mm thick:** the part is cut out (Hold *Cut out, tabs hold it*).
+2. **Thicker plate:** Hold **Stays in the plate**, Height of `CNC - Plate` **Level with the top of the plate** (the default), and a model at most 22 mm high. The part stays in the plate; saw it out afterwards if needed.
+3. **Frame:** the plate is at least 2 x (10 mm + 6 mm) larger than the model in X and in Y, so the rest of the plate stays stiff and holds the part.
+
+How much a cutter takes in one pass is **Step Down** on `CNC - Cutter` (0 = automatic, for foam one diameter); how far the paths lie apart is **Stepover**.
+
+### Messages and what to do
+
+| Message (English / German) | What to do |
+|---|---|
+| plate too thick for the cutter / Platte zu dick für den Fräser | thinner plate (at most 22 mm), or rule 2 above |
+| plate too thick to cut through / Platte zu dick zum Durchschneiden | thinner plate, or Hold *Stays in the plate* |
+| model higher than the plate / Modell höher als die Platte | thicker plate, or scale the model down |
+| model below the table / Modell unter dem Tisch | Height of `CNC - Plate`: *Level with the top of the plate* |
+| plate too small / Platte zu klein | larger plate (Length, Width), or smaller model |
+| Frame too narrow / Rand zu schmal (yellow) | plate larger by the size the message gives, or Hold *Stays in the plate* |
+| cut out without tabs / ohne Haltestege (yellow) | Tabs 4 on `CNC - Rough and Finish`, or Hold *Cut out, a thin skin holds it* |
+| Step Down too deep / Step Down zu tief | Step Down on `CNC - Cutter` at most the cutting length, or 0 |
+| two cutters on one place / zwei Fräser auf einem Platz | Magazine on each `CNC - Cutter`, or connect `CNC - Tool Magazine` |
+
+Yellow messages are hints: the file is written anyway. Red ones stop it.
+
 ### Mill the landscape in foam first
 
-Before the first own part, mill the example *Topography* of CNC - Quick Start in foam. Finishing moves X, Y and Z at the
+Before the first own part, mill the example *Topography* of Example 9 in foam. Finishing moves X, Y and Z at the
 same time (three axes simultaneously), so this one run shows whether the machine counts Z as the plug-in does: the landscape
 stands as in the Rhino model (not mirrored, not upside down), its deepest place is as deep below the top of the plate as the
 report says ("... mm deep at most"), and the cut around it ends at the table. If not, stop.
@@ -121,6 +147,7 @@ Good to know
 
 - The R206-A cuts through 22 mm at most. For thicker plates choose *Stays in the plate* or use a longer cutter.
 - *Step Down* automatic: foam 1 x, PU board 0.7 x, MDF and plywood 0.5 x, hardwood 0.33 x the diameter. Start values: try them on a scrap.
+- Loaded on 30.11.2026 (FH Münster): place 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 engraving bit, 6 empty (10 mm holder), 7 V-groove bit, 8 empty (10 mm holder), 9 lock pin. There is no ball cutter in it: Example 9 and the example file take the ball 6 mm as a change by hand (bit 1, `XX351,1`), the machine stops and asks for it. Check before every job that the places are still so.
 - Without the magazine set *Magazine* to "Not set": there is one file per cutter, change it by hand in between. The zero point must stay.
 - Only the upper side of the model counts; undercuts cannot be milled.
 
@@ -132,7 +159,7 @@ must not be hit, hand on the emergency stop.
 ```
 00 - ZUEND - 3D CNC MILLING/
 ├── README Zünd G3 L-2500 CNC MILLING QUICK START GUIDE.md  # This guide
-├── Zünd Rough and Finish (height model).gh                  # roughing, finishing, cutting out (CNC - Quick Start)
+├── Zünd Rough and Finish (height model).gh                  # roughing, finishing, cutting out (as Example 9)
 ├── Schalungen Skript.gh                                     # formwork script, native Grasshopper
 └── ZündHGPL PLT MSA.3dm                                     # Rhino file of the old CNC - Program definition
 

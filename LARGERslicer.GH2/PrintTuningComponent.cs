@@ -13,7 +13,7 @@ namespace LARGERslicer.GH2
     [IoId("7d2c9e41-5a83-4b6f-a1c7-0e9b3f58d214")]
     public sealed class PrintTuningComponent : Component
     {
-        public PrintTuningComponent() : base(Io.Name("Print Tuning", "Fine-tunes the Print Settings for pellet extruders. Each kind of line at its own speed (walls, infill, bottom, skirt, support; 0 = the print speed). Coasting stops the extruder this far before every stop or travel move, because the screw runs on and would leave a blob. Prime gives the first move after a stop the material of this much bead extra, so the bead starts full. Travel Lift lifts the nozzle for travel moves on G-code machines. Put it between Print Settings and the slicer components.", Io.Slicer, Group.Start)) { }
+        public PrintTuningComponent() : base(Io.Name("Print Tuning", "Fine-tunes the Print Settings for pellet extruders. Each kind of line at its own speed (walls, infill, bottom, skirt, support; 0 = the print speed). Coasting stops the extruder this far before every stop or travel move, because the screw runs on and would leave a blob. Prime gives the first move after a stop the material of this much bead extra, so the bead starts full. Travel Lift lifts the nozzle for travel moves on G-code machines. Put it between Print Settings and the slicer components.", Io.Slicer, Group.Settings)) { }
         public PrintTuningComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerTuningIcon");
 

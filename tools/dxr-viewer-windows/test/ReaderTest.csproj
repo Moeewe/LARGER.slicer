@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks the Windows viewer's reader on any OS: dotnet run with the files as arguments -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>latest</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="../DxrProgram.cs" /><Compile Include="ReaderTest.cs" /></ItemGroup>
+</Project>

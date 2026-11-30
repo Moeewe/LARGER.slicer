@@ -123,7 +123,7 @@ namespace LARGERslicer.Toolpaths
             count = Math.Max(1, count);
             double w = settings.BeadWidth, spacing = settings.BeadSpacing;
             var result = new SliceLayer[layers.Count];
-            int openSkipped = 0, vanished = 0, done = 0;
+            int openSkipped = 0, vanished = 0, done = 0, narrowRests = 0;
             int every = Math.Max(1, layers.Count / 50);
             // the token given here, or the one of the calculation this runs in (Cancel.Use)
             var options = new ParallelOptions { CancellationToken = token.CanBeCanceled ? token : Cancel.Token };
@@ -134,7 +134,7 @@ namespace LARGERslicer.Toolpaths
             {
                 if (progress != null && System.Threading.Interlocked.Increment(ref done) % every == 0) progress((double)done / layers.Count);
                 var src = layers[i];
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, Rings = new List<int>() };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth, Rings = new List<int>() };
 
                 var closed = new List<List<Point2d>>();
                 foreach (var c in src.Contours)
@@ -174,6 +174,37 @@ namespace LARGERslicer.Toolpaths
                             : -((position == 0 ? w * 0.5 : 0) + k * spacing);
                         PathsD ring = Math.Abs(delta) < 1e-9 ? paths : Clipper.InflatePaths(paths, delta, JoinType.Miter, EndType.Polygon, 2.0, 4);
                         if (ring == null || ring.Count == 0) break;
+                        if (k > 0)
+                        {
+                            // a further wall in a room narrower than one bead spacing (the walls from both sides meet, as in a
+                            // tube whose wall holds fewer walls than asked for): its path would run half on itself all the way
+                            // round and break into pieces joined by travel moves. Such a piece gets no wall (R3). Only whole
+                            // pieces are left out: trimming a piece where it narrows would leave its neighbours unsupported
+                            double half = 0.475 * spacing;
+                            var open = Clipper.InflatePaths(Clipper.InflatePaths(ring, -half, JoinType.Miter, EndType.Polygon, 2.0, 4), half, JoinType.Miter, EndType.Polygon, 2.0, 4);
+                            var keep = new PathsD();
+                            var dropped = new List<PathD>();
+                            foreach (var pa in ring)
+                            {
+                                if (!Clipper.IsPositive(pa)) continue; // holes are decided with their outer contour
+                                var left = open == null || open.Count == 0 ? null : Clipper.Intersect(new PathsD { pa }, open, FillRule.NonZero);
+                                double area = left == null ? 0 : Math.Abs(Clipper.Area(left));
+                                if (area < 0.5 * spacing * spacing) dropped.Add(pa); else keep.Add(pa);
+                            }
+                            if (dropped.Count > 0)
+                            {
+                                foreach (var pa in ring)
+                                {
+                                    if (Clipper.IsPositive(pa)) continue;
+                                    var q = pa[0];
+                                    bool inDropped = dropped.Any(d => Clipper.PointInPolygon(q, d) != PointInPolygonResult.IsOutside);
+                                    if (!inDropped) keep.Add(pa);
+                                }
+                                ring = keep;
+                                System.Threading.Interlocked.Add(ref narrowRests, dropped.Count);
+                            }
+                            if (ring == null || ring.Count == 0) break;
+                        }
                         foreach (var path in ring)
                         {
                             if (path.Count < 3) continue;
@@ -192,6 +223,7 @@ namespace LARGERslicer.Toolpaths
             catch (OperationCanceledException) when (token.CanBeCanceled) { return null; } // (an outer calculation's token: the exception goes on)
 
             if (openSkipped > 0) log?.Add("Open contours keep a single wall centred on the surface; extra walls are only added to closed contours.");
+            if (narrowRests > 0) log?.Add(Inv.F($"Walls: in {narrowRests} place(s) the walls from both sides leave less room than one bead spacing; no further wall is printed there (it would lie half on itself)."));
             if (vanished > 0)
             {
                 // the lowest ones are worse than the others: the print then starts in the air
@@ -246,7 +278,7 @@ namespace LARGERslicer.Toolpaths
             foreach (var src in layers.OrderBy(l => l.Index))
             {
                 Cancel.Check();
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth };
                 dst.Rings = src.Rings != null ? new List<int>(src.Rings) : null;
                 dst.Reference = src.Contours.Select(c => new Polyline(c)).ToList();
                 dst.Contours.AddRange(src.Contours);
@@ -812,7 +844,8 @@ namespace LARGERslicer.Toolpaths
             var ordered = layers.OrderBy(l => l.Index).ToList();
             var result = new List<SliceLayer>(ordered.Count);
             filled = 0;
-            int failed = 0, uncrossed = 0, zigzagReplaced = 0;
+            int failed = 0, uncrossed = 0, zigzagReplaced = 0, gapsFilled = 0, gapsSkipped = 0, narrowRings = 0;
+            double gapArea = 0, gapSkippedArea = 0;
             Point3d lastEnd = Point3d.Unset; // where the fill of the layer below stops
             // Layers with the same outline get exactly the same fill line. Recomputing it would give
             // almost the same line, but small differences in the outline (a round hole is cut into
@@ -821,6 +854,7 @@ namespace LARGERslicer.Toolpaths
             List<List<Point2d>> previousRings = null, previousFills = null;
             List<Point2d> previousEntries = null;
             List<List<Point2d>> previousAbsorbed = null; // the hole walls that became part of the fill line
+            List<Point2d> previousNarrowAt = null; List<double> previousNarrowWidth = null;
 
             for (int li = 0; li < ordered.Count; li++)
             {
@@ -864,10 +898,13 @@ namespace LARGERslicer.Toolpaths
                     paths.Add(path);
                 }
                 PathsD region = Clipper.InflatePaths(paths, -spacing, JoinType.Miter, EndType.Polygon, 2.0, 4);
+                // first and last zigzag row half the overlap inside the region, so a round wall leaves no lens (see Zigzag)
+                double rowEdge = settings.GapFill ? 0.5 * Math.Max(0, settings.BeadWidth - spacing) : 0;
                 if (region == null || region.Count == 0) { failed++; result.Add(src); continue; }
 
                 List<List<Point2d>> fills;
                 var fermatEntries = new List<Point2d>();
+                var fermatNarrowAt = new List<Point2d>(); var fermatNarrowWidth = new List<double>(); // narrower rings of the contour fill
                 var regionRings = region.Select(path => path.Select(q => new Point2d(q.x, q.y)).ToList()).ToList();
                 bool usedContour = false;
                 Func<List<List<Point2d>>> contourFill = () =>
@@ -879,10 +916,12 @@ namespace LARGERslicer.Toolpaths
                     if (sameHoles != null && !sameHoles.Contains(-1) && sameHoles.Distinct().Count() == sameHoles.Count)
                     {
                         fermatEntries.AddRange(previousEntries);
+                        if (previousNarrowAt != null) { fermatNarrowAt.AddRange(previousNarrowAt); fermatNarrowWidth.AddRange(previousNarrowWidth); }
                         absorbed.AddRange(sameHoles);
                         return previousFills.Select(f => new List<Point2d>(f)).ToList();
                     }
-                    return FermatFill.Build(region, spacing, lastEnd.IsValid ? (Point2d?)To2d(src.Plane, lastEnd) : null, fermatEntries, holeWalls, absorbed);
+                    return FermatFill.Build(region, spacing, lastEnd.IsValid ? (Point2d?)To2d(src.Plane, lastEnd) : null, fermatEntries, holeWalls, absorbed,
+                        settings.GapFill ? settings.BeadWidth : 0, settings.MinBeadWidth, fermatNarrowAt, fermatNarrowWidth);
                 };
                 if (pattern == 0)
                 {
@@ -892,11 +931,11 @@ namespace LARGERslicer.Toolpaths
                     double preferred = angleDeg + ((li & 1) == 1 ? 90.0 : 0.0);
                     foreach (double turn in new[] { 0.0, 90.0, 45.0, 135.0, 22.5, 67.5, 112.5, 157.5 })
                     {
-                        var z = Zigzag(region, spacing, preferred + turn, false);
+                        var z = Zigzag(region, spacing, preferred + turn, false, rowEdge);
                         if (z.Count != 1) continue;
                         if (lastEnd.IsValid)
                         {
-                            var other = Zigzag(region, spacing, preferred + turn, true);
+                            var other = Zigzag(region, spacing, preferred + turn, true, rowEdge);
                             if (other.Count == 1 && NearestEnd(other, src.Plane, lastEnd, out _, out _) < NearestEnd(z, src.Plane, lastEnd, out _, out _)) z = other;
                             // a zigzag only if it starts right where the layer below stopped; otherwise
                             // the nozzle would have to cross the part without printing
@@ -923,7 +962,7 @@ namespace LARGERslicer.Toolpaths
                     {
                         foreach (bool flip in new[] { false, true })
                         {
-                            var z = Zigzag(region, spacing, a + turn, flip);
+                            var z = Zigzag(region, spacing, a + turn, flip, rowEdge);
                             if (z.Count != 1) continue;
                             double gap = lastEnd.IsValid ? NearestEnd(z, src.Plane, lastEnd, out _, out _) : 0;
                             if (gap <= 3 * settings.BeadWidth) { fills = z; break; }
@@ -954,8 +993,23 @@ namespace LARGERslicer.Toolpaths
                     }
                     previousRings = regionRings; previousFills = fills.Select(f => new List<Point2d>(f)).ToList();
                     previousEntries = new List<Point2d>(fermatEntries); previousAbsorbed = absorbed.Select(k => holeWalls[k]).ToList();
+                    previousNarrowAt = new List<Point2d>(fermatNarrowAt); previousNarrowWidth = new List<double>(fermatNarrowWidth);
                 }
                 else previousRings = null;
+                // the places the fill leaves open: a narrower bead where one of at least the nozzle fits
+                GapFill.Result gaps = null;
+                if (settings.GapFill)
+                {
+                    gaps = GapFill.Apply(fills, closed, settings.BeadWidth, spacing, settings.MinBeadWidth, false);
+                    if (gaps.Filled > 0)
+                    {
+                        // a second round: what is left inside the rings laid into wide pockets
+                        var again = GapFill.Apply(fills, closed, settings.BeadWidth, spacing, settings.MinBeadWidth, false);
+                        gaps.Filled += again.Filled; gaps.FilledArea += again.FilledArea; gaps.Skipped = again.Skipped; gaps.SkippedArea = again.SkippedArea;
+                        gaps.NarrowAt.AddRange(again.NarrowAt); gaps.NarrowWidth.AddRange(again.NarrowWidth); gaps.Why.AddRange(again.Why);
+                    }
+                    gapsFilled += gaps.Filled; gapsSkipped += gaps.Skipped; gapArea += gaps.FilledArea; gapSkippedArea += gaps.SkippedArea;
+                }
                 if (lastEnd.IsValid)
                 {
                     NearestEnd(fills, src.Plane, lastEnd, out int nf, out bool atStart);
@@ -963,7 +1017,19 @@ namespace LARGERslicer.Toolpaths
                 }
                 else lastEnd = To3d(src.Plane, fills[fills.Count - 1][fills[fills.Count - 1].Count - 1]);
 
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, Reference = src.Reference };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth, Reference = src.Reference };
+                if (fermatNarrowAt.Count > 0)
+                {
+                    if (gaps == null) gaps = new GapFill.Result();
+                    gaps.NarrowAt.AddRange(fermatNarrowAt); gaps.NarrowWidth.AddRange(fermatNarrowWidth);
+                    narrowRings++;
+                }
+                if (gaps != null && gaps.NarrowAt.Count > 0)
+                {
+                    dst.NarrowAt = new List<Point3d>(src.NarrowAt ?? new List<Point3d>()); dst.NarrowWidth = new List<double>(src.NarrowWidth ?? new List<double>());
+                    foreach (var q in gaps.NarrowAt) dst.NarrowAt.Add(To3d(src.Plane, q));
+                    dst.NarrowWidth.AddRange(gaps.NarrowWidth);
+                }
                 // hole walls that are now part of the fill line are not printed a second time
                 var skip = new HashSet<int>(absorbed.Select(i => holeWallContour[i]));
                 dst.Rings = new List<int>();
@@ -997,6 +1063,9 @@ namespace LARGERslicer.Toolpaths
             if (uncrossed > 0) log?.Add(Inv.F($"{uncrossed} bottom layer(s): the fill line was re-joined at a place where it would have crossed itself."));
             if (zigzagReplaced > 0) log?.Add(Inv.F($"{zigzagReplaced} bottom layer(s) are filled following the wall instead of in a zigzag: openings split them, and a zigzag in pieces would need moves without extrusion between them."));
             if (failed > 0) log?.Add(Inv.F($"{failed} bottom layer(s) could not be filled (no closed wall, or too narrow for a fill line)."));
+            if (narrowRings > 0) log?.Add(Inv.F($"Solid layers: on {narrowRings} layer(s) the contour fill goes on with a narrower bead (at least {settings.MinBeadWidth:0.##} mm) where the next ring does not fit at a full bead spacing."));
+            if (gapsFilled > 0) log?.Add(Inv.F($"Solid layers: {gapsFilled} gap(s) narrower than a bead spacing ({gapArea / 100:0.#} cm2) closed with a narrower bead, at least {settings.MinBeadWidth:0.##} mm ({(settings.Nozzle > 0 ? "the nozzle" : "0.6 x the bead; give the nozzle in Print Settings")}); the line goes on into them."));
+            if (gapsSkipped > 0) log?.Add(Inv.F($"Solid layers: {gapsSkipped} gap(s) ({gapSkippedArea / 100:0.#} cm2) stay open: the fill line cannot reach them without crossing itself or a move without printing."));
             return result;
         }
 
@@ -1047,7 +1116,11 @@ namespace LARGERslicer.Toolpaths
             return best;
         }
 
-        private static List<List<Point2d>> Zigzag(PathsD region, double spacing, double angleDeg, bool rightFirst)
+        /// <param name="edge">how far the first and the last row lie inside the region (along the rows' normal). The region
+        /// ends one bead spacing from the wall, so a row on its edge touches the wall like a neighbour; on a round wall that
+        /// row has no length and is left out, and a lens one spacing high stays empty. A small edge (half the overlap)
+        /// keeps that row: on a straight wall it overlaps the wall bead by half the overlap instead of the whole.</param>
+        private static List<List<Point2d>> Zigzag(PathsD region, double spacing, double angleDeg, bool rightFirst, double edge = 0)
         {
             double ang = angleDeg * Math.PI / 180.0, cs = Math.Cos(ang), sn = Math.Sin(ang);
             // work in a frame where the fill lines are horizontal
@@ -1063,7 +1136,7 @@ namespace LARGERslicer.Toolpaths
                     ymin = Math.Min(ymin, a.Y); ymax = Math.Max(ymax, a.Y);
                 }
 
-            const double eps = 1e-3;
+            double eps = Math.Max(1e-3, edge);
             double range = ymax - ymin - 2 * eps;
             int m = range > 0 ? Math.Max(1, (int)Math.Round(range / spacing)) : 0;
             // never more than a tenth closer than the bead spacing: rounding up on a small region would lay

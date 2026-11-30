@@ -21,7 +21,7 @@ namespace LARGERslicer.Components.Export
         }
 
         public override string Category => "LARGER";
-        public override string SubCategory => "Slicer";
+        public override string SubCategory => "Curves";
 
         protected override void RegisterInputParams(GH_InputParamManager pManager)
         {
@@ -46,7 +46,7 @@ namespace LARGERslicer.Components.Export
         }
 
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("InfillContourIcon.png", this);
-        public override GH_Exposure Exposure => GH_Exposure.septenary | GH_Exposure.obscure;
+        public override GH_Exposure Exposure => GH_Exposure.hidden;
         public override Guid ComponentGuid => new Guid("a7b8c9d0-e1f2-3456-7890-123456789abc");
     }
 }

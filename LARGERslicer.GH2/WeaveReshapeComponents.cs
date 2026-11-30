@@ -402,7 +402,7 @@ namespace LARGERslicer.GH2
     [IoId("6ba3a297-85e5-4e02-97ea-025d75c5feef")]
     public sealed class WeaveVariantsComponent : Component
     {
-        public WeaveVariantsComponent() : base(Io.Name("Weave Variants", "Weaves the same zones in fourteen ways (as sliced, fit only, shift, width, snake, helix, teeth, list ...) and measures every one the same way: contact area beside and between the layers, over-extrusion, gaps, crossings, bends, support, length, material, time. One table to compare them, and every path to look at or print.", Io.Slicer, Group.Check)) { }
+        public WeaveVariantsComponent() : base(Io.Name("Weave Variants", "Weaves the same zones in fourteen ways (as sliced, fit only, shift, width, snake, helix, teeth, list ...) and measures every one the same way: contact area beside and between the layers, over-extrusion, gaps, crossings, bends, support, length, material, time. One table to compare them, and every path to look at or print.", Io.Research, 0)) { }
         public WeaveVariantsComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerWeaveVariantsIcon");
 
@@ -459,7 +459,7 @@ namespace LARGERslicer.GH2
     [IoId("45375e3c-e2df-4972-8f1b-8a58d77a5c99")]
     public sealed class WeaveTestComponent : Component
     {
-        public WeaveTestComponent() : base(Io.Name("Weave Test", "A test series for woven joints: pieces of double wall, plain and woven in different ways, with different amplitudes and gaps. All pieces are printed as one line (two beads side by side in rows), in random order, and sawn apart afterwards. The protocol is a CSV table with a line per specimen and empty fields for the results. Suggested tests: shear along the joint, tension across, bending; five of each.", Io.Slicer, Group.Check)) { }
+        public WeaveTestComponent() : base(Io.Name("Weave Test", "A test series for woven joints: pieces of double wall, plain and woven in different ways, with different amplitudes and gaps. All pieces are printed as one line (two beads side by side in rows), in random order, and sawn apart afterwards. The protocol is a CSV table with a line per specimen and empty fields for the results. Suggested tests: shear along the joint, tension across, bending; five of each.", Io.Research, 0)) { }
         public WeaveTestComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerWeaveTestIcon");
 
@@ -541,7 +541,7 @@ namespace LARGERslicer.GH2
     [IoId("350d2e4e-3903-4c92-a54c-cbad46085b93")]
     public sealed class JointDataComponent : Component
     {
-        public JointDataComponent() : base(Io.Name("Joint Data", "The joints of a path as data, for the analysis and for tests. The surfaces of the analysis stay smooth: a joint is a coupling between two patches (or a patch link) with a stiffness and a strength. Per zone: the seam on the mid surfaces, length, gap, contact area beside and between the layers per metre, interlock depth, and an estimate of stiffness and strength; per point pair the area it stands for and the penalty alpha; per height band the patch link with the thickness it needs. All material values are placeholders until they are measured with Weave Test.", Io.Slicer, Group.Check)) { }
+        public JointDataComponent() : base(Io.Name("Joint Data", "The joints of a path as data, for the analysis and for tests. The surfaces of the analysis stay smooth: a joint is a coupling between two patches (or a patch link) with a stiffness and a strength. Per zone: the seam on the mid surfaces, length, gap, contact area beside and between the layers per metre, interlock depth, and an estimate of stiffness and strength; per point pair the area it stands for and the penalty alpha; per height band the patch link with the thickness it needs. All material values are placeholders until they are measured with Weave Test.", Io.Research, 0)) { }
         public JointDataComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerJointIcon");
 
@@ -858,7 +858,7 @@ namespace LARGERslicer.GH2
     [IoId("c7539ae7-dd92-4437-899f-18aea81c385e")]
     public sealed class CompareVariantsComponent : Component
     {
-        public CompareVariantsComponent() : base(Io.Name("Compare Variants", "Reshapes one toolpath in several ways and with several Shape Fields (for example linear and stress based, or several exponents) and puts the results into one table: material, heights, layer heights, bead widths, tilt and turning of the tool, slope, flow, time, travel moves, head clearance. Each result comes out as a toolpath, so it can be printed and tested against the others.", Io.Slicer, Group.Path)) { }
+        public CompareVariantsComponent() : base(Io.Name("Compare Variants", "Reshapes one toolpath in several ways and with several Shape Fields (for example linear and stress based, or several exponents) and puts the results into one table: material, heights, layer heights, bead widths, tilt and turning of the tool, slope, flow, time, travel moves, head clearance. Each result comes out as a toolpath, so it can be printed and tested against the others.", Io.Research, 0)) { }
         public CompareVariantsComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerCompareIcon");
 

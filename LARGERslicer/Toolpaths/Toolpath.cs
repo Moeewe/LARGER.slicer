@@ -38,6 +38,10 @@ namespace LARGERslicer.Toolpaths
         public double Prime = 0.0;            // mm, 0 = off: after a stop the first move gets the material of this much bead extra, so the bead starts full
         public double TravelLift = 0.0;       // mm, 0 = off: G-code machines lift the nozzle this far for travel moves (Z-hop)
         public Nozzles.Shape NozzleShape = Nozzles.Shape.Unknown;
+        /// <summary>Close the gaps a solid fill leaves (narrower than a bead spacing) with a narrower bead, never narrower than the nozzle (GapFill).</summary>
+        public bool GapFill = true;
+        /// <summary>The narrowest bead a gap may get: the nozzle diameter, or 0.6 x the bead width when no nozzle is given.</summary>
+        public double MinBeadWidth => Nozzle > 0 ? Math.Min(Nozzle, BeadWidth) : 0.6 * BeadWidth;
         public MachineProfile Machine = new MachineProfile();
 
         /// <summary>Height of the first layer: the nozzle runs this high above the bottom of the part.</summary>
@@ -156,6 +160,10 @@ namespace LARGERslicer.Toolpaths
         public List<Point3d> EntryHints;
         /// <summary>Non-planar / multi-axis mapping. The contours are in flat space; null = ordinary planar slicing.</summary>
         public Warp Warp;
+        /// <summary>Where a fill line was laid narrower than the bead width to close a gap (GapFill): points of the line and the
+        /// bead width there. Continuous Path gives the path these widths. Null = none.</summary>
+        public List<Point3d> NarrowAt;
+        public List<double> NarrowWidth;
 
         /// <summary>The contours as they will be printed (mapped back when the layer is non-planar).</summary>
         public IEnumerable<Polyline> RealContours()

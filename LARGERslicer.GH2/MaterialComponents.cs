@@ -16,7 +16,7 @@ namespace LARGERslicer.GH2
     [IoId("107e5be8-8283-47d4-b596-6194b031c92c")]
     public sealed class MaterialComponent : Component
     {
-        public MaterialComponent() : base(Io.Name("Material", "Start values for a pellet material: temperatures of the feed zone, the three heat zones, the nozzle and the bed, drying and density. The built-in materials use the start values of the Weber DXR quick guide; the densities are typical values. Add your own material as a .material text file in Documents/LARGER/Materials, or fill in the inputs and set Save once. Wire Density into the Density input of Print Settings.", Io.Slicer, Group.Start)) { }
+        public MaterialComponent() : base(Io.Name("Material", "Start values for a pellet material: temperatures of the feed zone, the three heat zones, the nozzle and the bed, drying and density. The built-in materials use the start values of the Weber DXR quick guide; the densities are typical values. Add your own material as a .material text file in Documents/LARGER/Materials, or fill in the inputs and set Save once. Wire Density into the Density input of Print Settings.", Io.Slicer, Group.Settings)) { }
         public MaterialComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerMaterialIcon");
 
@@ -34,6 +34,7 @@ namespace LARGERslicer.GH2
             inputs.AddNumber("Density", "D", "Density in g/cm3. 0 = as the material chosen above.").Set(0.0);
             inputs.AddNumber("Factor", "Fa", "The material factor you found with Material Factor. 0 = none.").Set(0.0);
             inputs.AddBoolean("Save", "Save", "True writes this material as a .material file into Documents/LARGER/Materials.").Set(false);
+            inputs.AddGeneric("Machine", "Mc", "Optional. The machine (from Machine): its values of this material are taken (lines 'for <machine>: ...' in the material file), and Temperatures says which of them the machine's file sets and which are set on the machine itself.", Access.Item, Requirement.MayBeMissing);
         }
 
         protected override void AddOutputs(OutputAdder outputs)
@@ -92,13 +93,20 @@ namespace LARGERslicer.GH2
                 }
                 Files.Reset(this, 11);
             }
-            var text = new[]
+            // the values of this material on the machine connected (lines "for <machine>: ..." of the material)
+            MachineDefinition machine = Parameters.InputCount > 12 ? Io.Get<MachineDefinition>(access, 12) : null;
+            var forMachine = new List<string>();
+            if (machine != null) m = m.On(machine.Title, forMachine);
+            var text = new List<string>
             {
                 $"Feed zone: {m.FeedZone.ToString("0.#", CultureInfo.InvariantCulture)} °C", $"Zone 1: {m.Zone1} °C", $"Zone 2: {m.Zone2} °C",
                 $"Zone 3: {m.Zone3} °C", $"Nozzle: {m.Nozzle} °C", $"Bed: {m.Bed} °C",
             };
+            if (forMachine.Count > 0) text.Add("On " + machine.Title + ": " + string.Join(", ", forMachine) + ".");
+            if (machine != null) text.AddRange(TemperatureControl.Report(machine, m));
+            else text.Add(TemperatureControl.Weber);
             access.SetItem(0, m);
-            access.SetTwig(1, text, null, null);
+            access.SetTwig(1, text.ToArray(), null, null);
             access.SetTwig(2, new[] { m.FeedZone, m.Zone1.Mid, m.Zone2.Mid, m.Zone3.Mid, m.Nozzle.Mid }, null, null);
             access.SetItem(3, m.Bed.Mid);
             access.SetItem(4, m.Density);
@@ -112,7 +120,7 @@ namespace LARGERslicer.GH2
     [IoId("d547afea-d03e-4e35-abd9-265d6e01a846")]
     public sealed class MaterialFactorComponent : Component
     {
-        public MaterialFactorComponent() : base(Io.Name("Material Factor", "Finds the material factor from a test print: new factor = target width / measured width x current factor, with the mean of all measurements. A single-wall test (the Weber Calibration part with one wall) gives the bead width as the wall thickness.", Io.Slicer, Group.Start)) { }
+        public MaterialFactorComponent() : base(Io.Name("Material Factor", "Finds the material factor from a test print: new factor = target width / measured width x current factor, with the mean of all measurements. A single-wall test (the Weber Calibration part with one wall) gives the bead width as the wall thickness.", Io.Slicer, Group.Settings)) { }
         public MaterialFactorComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerMaterialFactorIcon");
 
@@ -150,7 +158,7 @@ namespace LARGERslicer.GH2
     [IoId("7d9428d9-918a-458d-9dea-338d37918d20")]
     public sealed class ImportGCodeComponent : Component
     {
-        public ImportGCodeComponent() : base(Io.Name("Import G-code", "Reads G-code from Cura, Simplify3D, PrusaSlicer, AiSync / Ai Build or a Grasshopper script, or a Weber .dxr file, and checks it with the same Path Check as our own paths: starts and stops, travel moves, retractions, feedrate changes and F0, extrusion into the bed, unsupported beads, crossings, time and weight.", Io.Slicer, Group.Curves)) { }
+        public ImportGCodeComponent() : base(Io.Name("Import G-code", "Reads G-code from Cura, Simplify3D, PrusaSlicer, AiSync / Ai Build or a Grasshopper script, or a Weber .dxr file, and checks it with the same Path Check as our own paths: starts and stops, travel moves, retractions, feedrate changes and F0, extrusion into the bed, unsupported beads, crossings, time and weight.", Io.Slicer, Group.Output)) { }
         public ImportGCodeComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerImportGCodeIcon");
 

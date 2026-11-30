@@ -8,6 +8,7 @@ German version: [KUKA-Roboter: Fehlerbehebung](KUKA_ROBOT_TROUBLESHOOTING_DE.md)
 
 ## Select the matching issue
 
+- [The control does not load the file: string too long, GCode_ReadConfig](#issue-the-control-does-not-load-the-file-länge-des-strings-überschritten-gcode_readconfig)
 - [Robot not mastered: external axis E1](#issue-robot-not-mastered-e1)
 - [Brake test / start movement does not begin](#issue-robot-does-not-perform-brake-test--start-movement-after-startup)
 - [Emergency stop near the safety fence](#issue-emergency-stop-triggered-near-safety-fence-multiaxial-printing)
@@ -23,6 +24,37 @@ These procedures are intended for trained, authorized operators. Follow the oper
 - Check the stop reason before resetting a program or attempting movement. A reset does not correct a safety fault or missing mastering.
 - Return to **EXT** only after the cell is clear and the safety fence is closed.
 - If the described state cannot be reached, stop and inform the person responsible for the plant.
+
+## Issue: The control does not load the file (Länge des Strings überschritten, GCode_ReadConfig)
+
+### Symptoms
+
+The HMI message list shows, when a .dxr file is selected or started, and the robot stops at the start:
+
+- `Variable GCODE_Name(n).Name: Länge des Strings überschritten. String wurde auf 50 Zeichen gekürzt` (string too long, cut at 50 characters)
+- `Fehler 'no tag 'RECIPE_Name(n).Visible'' in Skript <GCode_BuiltList>`
+- `Fehler 'Index außerhalb des gültigen Bereichs: '[number: 0]'' in Skript <GCode_ReadConfig>` (index out of range)
+- `Fehler beim Starten des Programms: D:\Weber\Scripts...` (program could not be started)
+
+### Cause
+
+The file name or the file format. Seen on 30.11.2026 with a file named `Weber Robot and Ginger V2 - DXR Generator (DXR CODE MAKER    ROBOT SYST) 7.dxr`: 76 characters, spaces, brackets, Mac line ends and an umlaut in the last line. The same program as `T1_Probelauf.dxr` (short name, Windows line ends, plain ASCII) ran.
+
+### What the control needs
+
+| | Rule |
+|---|---|
+| Name | at most 50 characters with the ending (LARGER.slicer writes at most 45) |
+| Characters | only `A-Z a-z 0-9 _ -`; no spaces, brackets, umlauts (ä ö ü ß), no second dot |
+| Line ends | Windows (CR LF), as the files of Weber's own postprocessor |
+| Content | plain ASCII; header line `;number of rows in org. Gcode =[…]` |
+| KUKA program | the `DEF` name in the .src is the file name |
+
+### Fix
+
+1. Save the file again with the `DXR Generator` (from 2.0.5 it writes all of the above), or rename it by hand to a short name such as `T1_Test.dxr`.
+2. Check it with `DXR File Health Check` until it says **GO**: it reports long names, Mac line ends and umlauts as NO GO.
+3. Load the file again on the HMI.
 
 ## Issue: Robot Not Mastered (E1)
 

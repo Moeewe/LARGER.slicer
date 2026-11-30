@@ -34,9 +34,9 @@ namespace LARGERslicer.Types
         /// <summary>What is wrong with the plate, or null.</summary>
         public string Problem()
         {
-            if (!(Length > 0) || !(Width > 0) || !(Thickness > 0)) return "Length, Width and Thickness of the plate must be greater than 0.";
-            if (Thickness > 50) return "The plate is thicker than the working height of the Zünd G3 (50 mm).";
-            if (X < 0 || Y < 0 || X + Length > 2500 || Y + Width > 1800) return string.Format(CultureInfo.InvariantCulture, "The plate does not lie on the table of the Zünd G3 (2500 x 1800 mm): it reaches X {0:0.#} to {1:0.#}, Y {2:0.#} to {3:0.#}.", X, X + Length, Y, Y + Width);
+            if (!(Length > 0) || !(Width > 0) || !(Thickness > 0)) return Lang.Say("Length, Width and Thickness of CNC - Plate must be greater than 0: measure the real plate.", "'Länge', 'Breite' und 'Dicke' bei 'CNC - Platte' müssen größer als 0 sein: die echte Platte messen.");
+            if (Thickness > 50) return Lang.Say("The plate is thicker than 50 mm, the working height of the Zünd G3. Take a thinner plate.", "Die Platte ist dicker als 50 mm, die Arbeitshöhe der Zünd G3. Eine dünnere Platte nehmen.");
+            if (X < 0 || Y < 0 || X + Length > 2500 || Y + Width > 1800) return string.Format(CultureInfo.InvariantCulture, Lang.Say("The plate does not lie on the table of the Zünd G3 (2500 x 1800 mm): it reaches X {0:0.#} to {1:0.#}, Y {2:0.#} to {3:0.#}. Check Placement of CNC - Plate.", "Die Platte liegt nicht auf dem Tisch der Zünd G3 (2500 x 1800 mm): sie reicht von X {0:0.#} bis {1:0.#}, Y {2:0.#} bis {3:0.#}. 'Platzierung' bei 'CNC - Platte' prüfen."), X, X + Length, Y, Y + Width);
             return null;
         }
 

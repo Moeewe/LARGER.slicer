@@ -15,7 +15,7 @@ namespace LARGERslicer.GH2
     [IoId("784bb854-b999-416a-83c1-29b1396783ba")]
     public sealed class CurveFillCrossLinesComponent : Component
     {
-        public CurveFillCrossLinesComponent() : base(Io.Name("Curve Fill Cross Lines", "Generates boustrophedon infill pattern. Takes first curve as outer contour, offsets inward by layer width, then connects with cross-lines at configurable angle. Works for first layer and planar layers.", Io.Slicer, Group.Curves)) { }
+        public CurveFillCrossLinesComponent() : base(Io.HiddenName("Curve Fill Cross Lines", "Generates boustrophedon infill pattern. Takes first curve as outer contour, offsets inward by layer width, then connects with cross-lines at configurable angle. Works for first layer and planar layers.", Io.Curves, 3)) { }
         public CurveFillCrossLinesComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("CurveBoundaryInfillIcon");
 
@@ -118,7 +118,7 @@ namespace LARGERslicer.GH2
     [IoId("9f350166-c634-462c-8718-51e285786f8e")]
     public sealed class CurveJoinOrderComponent : Component
     {
-        public CurveJoinOrderComponent() : base(Io.Name("Curve Join and Order", "Combines multiple curves into an optimized continuous path. Removes self-intersections, optimizes curve order using nearest-neighbor algorithm, and adds connections between gaps. Ideal for combining output from multiple pattern components.", Io.Slicer, Group.Curves)) { }
+        public CurveJoinOrderComponent() : base(Io.Name("Curve Join and Order", "Combines multiple curves into an optimized continuous path. Removes self-intersections, optimizes curve order using nearest-neighbor algorithm, and adds connections between gaps. Ideal for combining output from multiple pattern components.", Io.Curves, 1)) { }
         public CurveJoinOrderComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("OptimizedToolpathIcon");
 
@@ -252,7 +252,7 @@ namespace LARGERslicer.GH2
     [IoId("a979e2a8-553b-4de8-83a8-c197ba0c24c0")]
     public sealed class CurveUncrossComponent : Component
     {
-        public CurveUncrossComponent() : base(Io.Name("Curve Uncross", "Removes the crossings of a line with itself. By default the line stays one continuous line: the stretch between two crossing parts is run the other way round. With Split the line is cut at the crossings instead.", Io.Slicer, Group.Curves)) { }
+        public CurveUncrossComponent() : base(Io.Name("Curve Uncross", "Removes the crossings of a line with itself. By default the line stays one continuous line: the stretch between two crossing parts is run the other way round. With Split the line is cut at the crossings instead.", Io.Curves, 1)) { }
         public CurveUncrossComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SuppressSelfIntersectionsIcon");
 
@@ -305,7 +305,7 @@ namespace LARGERslicer.GH2
     [IoId("5d64e84e-ac24-4093-9578-251a55bb658c")]
     public sealed class CurveBridgeComponent : Component
     {
-        public CurveBridgeComponent() : base(Io.Name("Curve Bridge", "Connects separate curves with bridges to create continuous paths. Prevents overfill between disconnected segments. Based on Nautilus plugin approach.", Io.Slicer, Group.Curves)) { }
+        public CurveBridgeComponent() : base(Io.HiddenName("Curve Bridge", "Connects separate curves with bridges to create continuous paths. Prevents overfill between disconnected segments. Based on Nautilus plugin approach.", Io.Curves, 3)) { }
         public CurveBridgeComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("BridgeCurvesIcon");
 
@@ -427,7 +427,7 @@ namespace LARGERslicer.GH2
     [IoId("ed73565f-7748-46f7-ab05-4d515c6542c6")]
     public sealed class AlignCurvesComponent : Component
     {
-        public AlignCurvesComponent() : base(Io.Name("Align Curves", "Flips all curves to point in the same direction. Ensures consistent orientation for continuous toolpath generation.", Io.Slicer, Group.Curves)) { }
+        public AlignCurvesComponent() : base(Io.Name("Align Curves", "Flips all curves to point in the same direction. Ensures consistent orientation for continuous toolpath generation.", Io.Curves, 1)) { }
         public AlignCurvesComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("AlignCurvesIcon");
 
@@ -490,7 +490,7 @@ namespace LARGERslicer.GH2
     [IoId("32cbafb1-623e-4995-a64d-e77e4f908359")]
     public sealed class AlternateCurvesComponent : Component
     {
-        public AlternateCurvesComponent() : base(Io.Name("Alternate Curves", "Alternates curve directions (left-right-left-right pattern). Useful for creating zigzag patterns and preventing overfill in continuous toolpaths.", Io.Slicer, Group.Curves)) { }
+        public AlternateCurvesComponent() : base(Io.Name("Alternate Curves", "Alternates curve directions (left-right-left-right pattern). Useful for creating zigzag patterns and preventing overfill in continuous toolpaths.", Io.Curves, 1)) { }
         public AlternateCurvesComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("AlternateCurvesIcon");
 
@@ -545,7 +545,7 @@ namespace LARGERslicer.GH2
     [IoId("3fb8a5f9-905b-44b2-a6b8-a74abd739fb1")]
     public sealed class JoinOpenContoursComponent : Component
     {
-        public JoinOpenContoursComponent() : base(Io.Name("Join Open Contours", "Connects open contours into a single continuous toolpath. Optimizes connection order for minimal travel distance.", Io.Slicer, Group.Curves)) { }
+        public JoinOpenContoursComponent() : base(Io.HiddenName("Join Open Contours", "Connects open contours into a single continuous toolpath. Optimizes connection order for minimal travel distance.", Io.Curves, 3)) { }
         public JoinOpenContoursComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("JoinOpenContoursIcon");
 

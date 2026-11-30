@@ -103,7 +103,7 @@ namespace LARGERslicer.Components.Export
             }
             else
             {
-                filePath = Path.Combine(folder, name + ext);
+                filePath = Path.Combine(folder, LARGERslicer.Toolpaths.OutputFile.MachineSafe(name + ext));
             }
             
             // Add debug info
@@ -167,14 +167,8 @@ namespace LARGERslicer.Components.Export
                     throw new DirectoryNotFoundException($"Directory does not exist and could not be created: {folder}");
                 }
 
-                // Write file with UTF-8 encoding WITHOUT BOM (required for robot controllers)
-                using (var writer = new StreamWriter(filePath, false, new System.Text.UTF8Encoding(false)))
-                {
-                    foreach (string line in lines)
-                    {
-                        writer.WriteLine(line);
-                    }
-                }
+                // machine files: ASCII, Windows line ends for the Weber / KUKA / CNC controls (as Weber's own files)
+                LARGERslicer.Toolpaths.OutputFile.WriteText(filePath, lines);
 
                 // Verify file was written
                 if (File.Exists(filePath))

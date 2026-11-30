@@ -155,6 +155,8 @@ namespace LARGERslicer.Components.CNC
             p.AddNumberParameter("Max Depth", "Max Depth", "Own cutter only: how deep the cutter reaches into the plate in mm, before the holder or the suction bell touches", GH_ParamAccess.item, 22.0);
             p.AddNumberParameter("Spindle Speed", "RPM", "Own cutter only: turns per minute, 7000 to 50000", GH_ParamAccess.item, 30000.0);
             p.AddIntegerParameter("Module", "Module", "The module of the Zünd the router sits in: 11 left, 21 middle, 31 right (the FH Muenster G3: 31)", GH_ParamAccess.item, 31);
+            p.AddGenericParameter("Tool Magazine", "Tool Magazine", "Optional: what is loaded into the machine (CNC - Tool Magazine). The place of this cutter is then taken from there; Magazine above only needs to be set for a cutter changed by hand", GH_ParamAccess.item);
+            p[10].Optional = true;
         }
 
         private static string[] Choices => CutterPresets.Choices;
@@ -180,15 +182,245 @@ namespace LARGERslicer.Components.CNC
             int kind = 0, bit = 0, module = 31; double down = 0, over = 0, feed = 0, d = 6, l = 20, max = 22, rpm = 0;
             da.GetData(0, ref kind); da.GetData(1, ref bit); da.GetData(2, ref down); da.GetData(3, ref over); da.GetData(4, ref feed);
             if (Params.Input.Count > 9) { da.GetData(5, ref d); da.GetData(6, ref l); da.GetData(7, ref max); da.GetData(8, ref rpm); da.GetData(9, ref module); }
-            int last = Params.Input.Count > 9 ? 7 : 5;
+            int last = Params.Input.Count > 9 ? Choices.Length - 1 : 5;
             if (kind < 0 || kind > last) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, Inv.F($"Cutter is 0 to {last}: {string.Join(", ", Choices.Take(last + 1).Select((n, i) => i + " = " + n))}.")); return; }
             if (module != 11 && module != 21 && module != 31) { AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "Module is 11 (left), 21 (middle) or 31 (right); 31 is used."); module = 31; }
-            bool own = kind >= 6;
+            bool own = kind == 6 || kind == 7;
             var c = CutterPresets.Make(kind, bit, feed, own ? (rpm > 0 ? rpm : 30000) : 0, own ? d : 0, own ? l : 0, own ? max : 0, module, down, over, out string error);
             if (c == null) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, error); return; }
-            Message = c.Name;
+            string note = null;
+            var magazine = Params.Input.Count > 10 ? MagazineOf(da, 10) : null;
+            if (magazine != null)
+            {
+                c = magazine.Load(c, out note, out int level);
+                if (note != null) AddRuntimeMessage(level > 0 ? GH_RuntimeMessageLevel.Warning : GH_RuntimeMessageLevel.Remark, note);
+            }
+            int place = ToolMagazine.PlaceOfBit(c.RouterBit);
+            Message = c.Name + (place > 0 ? Inv.F($"\nplace {place}") : "");
             da.SetData(0, new GH_Cutter(c));
             da.SetData(1, CutterPresets.Info(c));
+        }
+
+        /// <summary>The tool magazine connected to an input, or null.</summary>
+        internal static ToolMagazine MagazineOf(IGH_DataAccess da, int index)
+        {
+            IGH_Goo goo = null;
+            if (!da.GetData(index, ref goo) || goo == null) return null;
+            return goo is GH_ToolMagazine g ? g.Value : goo.ScriptVariable() as ToolMagazine;
+        }
+    }
+
+    /// <summary>What is loaded into the machine: the cutter in every place of the tool magazine.</summary>
+    public class CncToolMagazineComponent : SlicerComponent, IWideRows
+    {
+        public CncToolMagazineComponent()
+            : base("CNC - Tool Magazine", "Magazine",
+                  "What is loaded into the Zünd: the cutter in each of the 8 places of the tool magazine (the machine changes them by itself, XX351,11 to 18). Set it once, as it is in the machine, and connect Magazine to CNC - Cutter and CNC - Rough and Finish: they take the place of every cutter from here and warn when a cutter is not loaded or a place holds another one. A cutter that is not in the list: set it on CNC - Cutter with its place and connect it to Cutters.") { }
+
+        public override string SubCategory => "CNC";
+        public override Guid ComponentGuid => new Guid("2BAEEA57-DAAC-49E5-B492-05ACE2E3ADEF");
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("CNCToolMagazineIcon.png", this);
+        public float MinWidth => 230;
+
+        protected override void RegisterInputParams(GH_InputParamManager p)
+        {
+            for (int i = 1; i <= ToolMagazine.PlaceCount; i++)
+                p.AddIntegerParameter("Place " + i, "P" + i, Inv.F($"Place {i} of the magazine (XX351,{10 + i}). ") + CutterPresets.PlaceHelp, GH_ParamAccess.item, CutterPresets.GuessPlaces[i - 1]);
+            p.AddGenericParameter("Cutters", "Cutters", "Optional: cutters that are not in the list, or with other sizes, from CNC - Cutter or CNC - Cutter Library. Each is loaded into the place set on it there (Magazine: Place 1 to 8) and wins over the choice of that place", GH_ParamAccess.list);
+            p[ToolMagazine.PlaceCount].Optional = true;
+            for (int s = 1; s <= ToolMagazine.SlotCount; s++)
+                p.AddIntegerParameter("Module " + s, "M" + s, Inv.F($"The module in slot {s} of the beam (1 left, 2 middle, 3 right): 0 = empty, 1 = UM-ZS (universal, speed), 2 = UM-ZP (universal, power), 3 = RM-A (router, ARC). The router module gives the tool number of the router (SP {s}1)"), GH_ParamAccess.item, new ToolMagazine().Modules[s - 1]);
+            for (int s = 1; s <= ToolMagazine.SlotCount; s++)
+            {
+                p.AddTextParameter("Tools " + s, "T" + s, Inv.F($"The tools in the module of slot {s}, in their order (tool 1 = SP {s}1, tool 2 = SP {s}2, tool 3 = SP {s}3), e.g. 'UCT, KCT'. Names as the machine shows them: ") + string.Join(", ", ToolMagazine.KnifeTools) + ". Empty for the router module", GH_ParamAccess.item, string.Join(", ", new ToolMagazine().Tools[s - 1].Where(t => t != "ROUTER")));
+                p[p.ParamCount - 1].Optional = true;
+            }
+            p.AddBooleanParameter("Special Holders", "Special", "True (standard ARC): places 7 and 8 have the specialty holders for V-groove and engraving bits (R141-A, E6-A). False: both replacement holders are in, every place takes standard bits", GH_ParamAccess.item, true);
+        }
+
+        protected override void CreateAutoInputs(GH_Document doc)
+        {
+            for (int i = 0; i < ToolMagazine.PlaceCount; i++) AddValueList(doc, i, "Place " + (i + 1), CutterPresets.PlaceChoices);
+            for (int s = 0; s < ToolMagazine.SlotCount; s++) AddValueList(doc, ToolMagazine.PlaceCount + 1 + s, "Module " + (s + 1), ToolMagazine.ModuleTypes);
+            AddToggle(doc, ToolMagazine.PlaceCount + 1 + 2 * ToolMagazine.SlotCount, "Special Holders", true);
+        }
+
+        protected override void RegisterOutputParams(GH_OutputParamManager p)
+        {
+            p.AddGenericParameter("Magazine", "Magazine", "What is loaded: connect it to Tool Magazine of CNC - Cutter and of CNC - Rough and Finish", GH_ParamAccess.item);
+            p.AddTextParameter("Info", "Info", "The magazine place by place", GH_ParamAccess.list);
+            p.AddGenericParameter("Cutters", "Cutters", "The cutters in the magazine, each with its place, in the order of the places", GH_ParamAccess.list);
+        }
+
+        protected override void SolveInstance(IGH_DataAccess da)
+        {
+            var places = new int[ToolMagazine.PlaceCount];
+            for (int i = 0; i < places.Length; i++) da.GetData(i, ref places[i]);
+            var goos = new List<IGH_Goo>();
+            da.GetDataList(ToolMagazine.PlaceCount, goos);
+            var own = new List<Cutter>();
+            foreach (var g in goos)
+            {
+                if (g == null) continue;
+                var c = g is GH_Cutter gc ? gc.Value : g.ScriptVariable() as Cutter;
+                if (c != null) own.Add(c);
+                else AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, "Cutters takes cutters from CNC - Cutter; " + g.TypeName + " is left out.");
+            }
+            var notes = new List<string>();
+            var m = CutterPresets.Magazine(places, own, notes);
+            int first = ToolMagazine.PlaceCount + 1;
+            if (Params.Input.Count > first + 2 * ToolMagazine.SlotCount)
+            {
+                for (int s = 0; s < ToolMagazine.SlotCount; s++)
+                {
+                    int mod = 0; da.GetData(first + s, ref mod);
+                    m.Modules[s] = Math.Max(0, Math.Min(3, mod));
+                    string tools = null; da.GetData(first + ToolMagazine.SlotCount + s, ref tools);
+                    m.Tools[s] = m.Modules[s] == 3 ? new List<string> { "ROUTER" } : m.Modules[s] == 0 ? new List<string>()
+                        : (tools ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim().ToUpperInvariant()).Where(t => t.Length > 0).ToList();
+                }
+                bool special = true; da.GetData(first + 2 * ToolMagazine.SlotCount, ref special); m.SpecialHolders = special;
+            }
+            m.Guessed = places.SequenceEqual(CutterPresets.GuessPlaces) && own.Count == 0 && m.Modules.SequenceEqual(new ToolMagazine().Modules);
+            foreach (var n in notes) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, n);
+            foreach (var n in m.CheckModules()) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, n);
+            foreach (var n in m.CheckHolders()) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, n);
+            foreach (var n in m.Doubles()) AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, n);
+            if (m.Guessed) AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "The places are those of the machine on 30.11.2026 (2, 3, 4, 6 mm, engraving, empty, V-groove, empty; lock pin in 9); which 2, 3, 4 and 6 mm bits they are, and the modules and knife tools, are assumed. Set them as the machine is loaded.");
+            int loaded = m.Places.Count(c => c != null);
+            Message = (loaded == 0 ? "empty" : Inv.F($"{loaded} of {ToolMagazine.PlaceCount} loaded")) + (m.Guessed ? "\nas of 30.11.2026" : "");
+            da.SetData(0, new GH_ToolMagazine(m));
+            da.SetDataList(1, m.Table());
+            da.SetDataList(2, m.Places.Where(c => c != null).Select(c => new GH_Cutter(c.Copy())));
+        }
+    }
+
+    /// <summary>Every cutter the plug-in knows, built-in and saved; one is chosen by its name.</summary>
+    public class CncCutterLibraryComponent : SlicerComponent, IWideRows
+    {
+        public CncCutterLibraryComponent()
+            : base("CNC - Cutter Library", "Library",
+                  "All cutters: the Zünd bits that come with the plug-in and the cutters you saved yourself (CNC - Save Cutter, files in Documents/LARGER/Cutters). Type the name of one (or its Zünd article number) to take it, with its place in the magazine or the Tool Magazine connected. Names lists them all.") { }
+
+        public override string SubCategory => "CNC";
+        public override Guid ComponentGuid => new Guid("55A4C66E-DBCB-4FFC-8514-5250E867933C");
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("CNCCutterLibraryIcon.png", this);
+        public float MinWidth => 200;
+
+        protected override void RegisterInputParams(GH_InputParamManager p)
+        {
+            p.AddTextParameter("Name", "Name", "The name of the cutter (as in Names), e.g. R209-A or the name you saved yours under. Empty = only list them", GH_ParamAccess.item);
+            p.AddIntegerParameter("Magazine", "Magazine", CutterPresets.BitHelp, GH_ParamAccess.item, 0);
+            p.AddGenericParameter("Tool Magazine", "Tool Magazine", "Optional: what is loaded into the machine (CNC - Tool Magazine); the place of the cutter is then taken from there", GH_ParamAccess.item);
+            p[0].Optional = true; p[2].Optional = true;
+        }
+
+        protected override void CreateAutoInputs(GH_Document doc) { AddValueList(doc, 1, "Magazine", CutterPresets.Bits); }
+
+        protected override void RegisterOutputParams(GH_OutputParamManager p)
+        {
+            p.AddGenericParameter("Cutter", "Cutter", "The cutter: connect it to Rough Cutter or Finish Cutter of CNC - Rough and Finish, or to Cutters of CNC - Tool Magazine", GH_ParamAccess.item);
+            p.AddTextParameter("Info", "Info", "The cutter in words", GH_ParamAccess.item);
+            p.AddTextParameter("Names", "Names", "Every cutter, built-in and saved, one per line", GH_ParamAccess.list);
+            p.AddTextParameter("Folder", "Folder", "Where your own cutters are saved", GH_ParamAccess.item);
+        }
+
+        protected override void SolveInstance(IGH_DataAccess da)
+        {
+            string name = null; int bit = 0;
+            da.GetData(0, ref name); da.GetData(1, ref bit);
+            var log = new List<string>();
+            var all = CutterLibrary.All(log);
+            foreach (var l in log) AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, l);
+            da.SetDataList(2, all.Select(x => CutterLibrary.Line(x) + (CutterLibrary.IsSaved(x.Name) ? " [saved]" : "")));
+            da.SetData(3, CutterLibrary.Folder);
+            Message = Inv.F($"{all.Count} cutters");
+            if (string.IsNullOrWhiteSpace(name)) return;
+            var c = CutterLibrary.Find(name);
+            if (c == null) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "No cutter named '" + name + "'. Names lists all of them; save your own with CNC - Save Cutter."); return; }
+            if (bit < 0 || bit > 18) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "Magazine is 0 to 18: 11-18 = place 1-8, 1-10 = by hand, 0 = not set."); return; }
+            c.RouterBit = bit;
+            var magazine = CncCutterComponent.MagazineOf(da, 2);
+            if (magazine != null)
+            {
+                c = magazine.Load(c, out string note, out int level);
+                if (note != null) AddRuntimeMessage(level > 0 ? GH_RuntimeMessageLevel.Warning : GH_RuntimeMessageLevel.Remark, note);
+            }
+            int place = ToolMagazine.PlaceOfBit(c.RouterBit);
+            Message = c.Name + (place > 0 ? Inv.F($"\nplace {place}") : "");
+            da.SetData(0, new GH_Cutter(c));
+            da.SetData(1, CutterPresets.Info(c));
+        }
+    }
+
+    /// <summary>Saves a cutter of one's own, so it can be taken by name later.</summary>
+    public class CncSaveCutterComponent : SlicerComponent, IWideRows
+    {
+        public CncSaveCutterComponent()
+            : base("CNC - Save Cutter", "Save Cutter",
+                  "Saves a cutter of your own, so CNC - Cutter Library and CNC - Tool Magazine know it next time and in every file. Make it with CNC - Cutter (Own flat or Own ball cutter, its sizes), connect it here, give it a name (e.g. what is printed on the bit) and click Save. It is written as a small text file into Documents/LARGER/Cutters; copy that folder to another computer to take your cutters along.") { }
+
+        public override string SubCategory => "CNC";
+        public override Guid ComponentGuid => new Guid("CE49A5D7-6944-45DC-9F0F-A1C102F491CA");
+        protected override System.Drawing.Bitmap Icon => IconHelper.Load("CNCSaveCutterIcon.png", this);
+        public float MinWidth => 200;
+
+        protected override void RegisterInputParams(GH_InputParamManager p)
+        {
+            p.AddGenericParameter("Cutter", "Cutter", "The cutter to save (CNC - Cutter)", GH_ParamAccess.item);
+            p.AddTextParameter("Name", "Name", "The name it is saved under. Empty = the name of the cutter", GH_ParamAccess.item);
+            p.AddIntegerParameter("Shape", "Shape", "0 = as the cutter is, 1 = flat, 2 = ball, 3 = V (V-groove or engraving)", GH_ParamAccess.item, 0);
+            p.AddNumberParameter("Angle", "Angle", "V bits only: the angle of the tip in degrees", GH_ParamAccess.item, 90.0);
+            p.AddBooleanParameter("Special", "Special", "True = it needs a specialty holder in the ARC magazine (places 7, 8), as V-groove and engraving bits do", GH_ParamAccess.item, false);
+            p.AddTextParameter("Purpose", "Purpose", "What it is for, in a few words (shown in the lists)", GH_ParamAccess.item);
+            p.AddBooleanParameter("Overwrite", "Overwrite", "True = replace a saved cutter of the same name", GH_ParamAccess.item, false);
+            p.AddBooleanParameter("Save", "Save", "True = save it now (or click Save)", GH_ParamAccess.item, false);
+            p[1].Optional = true; p[5].Optional = true;
+        }
+
+        protected override void CreateAutoInputs(GH_Document doc)
+        {
+            AddValueList(doc, 2, "Shape", "As the cutter is", "Flat", "Ball", "V");
+            AddToggle(doc, 4, "Special", false);
+            AddToggle(doc, 6, "Overwrite", false);
+            AddButton(doc, 7, "Save");
+        }
+
+        protected override void RegisterOutputParams(GH_OutputParamManager p)
+        {
+            p.AddTextParameter("Info", "Info", "What is saved, or why not", GH_ParamAccess.item);
+            p.AddTextParameter("File", "File", "The file of the cutter", GH_ParamAccess.item);
+        }
+
+        protected override void SolveInstance(IGH_DataAccess da)
+        {
+            IGH_Goo goo = null; string name = null, purpose = null; int shape = 0; double angle = 90; bool special = false, overwrite = false, save = false;
+            if (!da.GetData(0, ref goo) || goo == null) return;
+            var c = (goo is GH_Cutter g ? g.Value : goo.ScriptVariable() as Cutter)?.Copy();
+            if (c == null) { AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "Cutter takes a cutter from CNC - Cutter."); return; }
+            da.GetData(1, ref name); da.GetData(2, ref shape); da.GetData(3, ref angle); da.GetData(4, ref special); da.GetData(5, ref purpose); da.GetData(6, ref overwrite); da.GetData(7, ref save);
+            if (!string.IsNullOrWhiteSpace(name)) c.Name = name.Trim();
+            if (shape == 1) c.Shape = Cutter.Flat; else if (shape == 2) c.Shape = Cutter.Ball; else if (shape == 3) { c.Shape = Cutter.V; c.Angle = angle; }
+            c.Special = special || c.Special;
+            if (!string.IsNullOrWhiteSpace(purpose)) c.Purpose = purpose.Trim();
+            if (c.Description == "own cutter") c.Description = "";
+            c.RouterBit = 0; c.ToolPosition = 31;
+            string file = CutterLibrary.FileOf(c.Name);
+            da.SetData(1, file);
+            bool exists = System.IO.File.Exists(file);
+            if (!save)
+            {
+                Message = exists ? "saved already" : "not saved";
+                da.SetData(0, CutterLibrary.Line(c) + (exists ? "\nA cutter of this name is saved already; Overwrite replaces it." : "\nClick Save to keep it."));
+                return;
+            }
+            string written = CutterLibrary.Save(c, overwrite, out string error);
+            if (written == null) { AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, error); Message = "not saved"; da.SetData(0, error); return; }
+            Message = "saved";
+            AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Saved " + written);
+            da.SetData(0, "Saved: " + CutterLibrary.Line(c));
+            // the lists of the other components show it from now on
+            OnPingDocument()?.ScheduleSolution(5, d => { foreach (var o in d.Objects.OfType<CncCutterLibraryComponent>()) o.ExpireSolution(false); });
         }
     }
 
@@ -279,7 +511,8 @@ namespace LARGERslicer.Components.CNC
             p.AddNumberParameter("Hold Height", "Hold Height", "Height of the tabs (automatic 2 mm) or thickness of the skin (automatic 0.6 mm), in mm. 0 = automatic", GH_ParamAccess.item, 0.0);
             p.AddTextParameter("File", "File", "Name or path of the PLT file. Empty = named by itself, on the Desktop", GH_ParamAccess.item);
             p.AddBooleanParameter("Save", "Save", "True = write the PLT file (or click Save PLT)", GH_ParamAccess.item, false);
-            p[1].Optional = true; p[2].Optional = true; p[3].Optional = true; p[12].Optional = true;
+            p.AddGenericParameter("Tool Magazine", "Tool Magazine", "Optional: what is loaded into the machine (CNC - Tool Magazine). Both cutters are changed with the places from there, and the report says when one is not loaded", GH_ParamAccess.item);
+            p[1].Optional = true; p[2].Optional = true; p[3].Optional = true; p[12].Optional = true; p[14].Optional = true;
         }
 
         protected override void CreateAutoInputs(GH_Document doc)
@@ -315,6 +548,22 @@ namespace LARGERslicer.Components.CNC
             da.GetData(4, ref mill.RoughPattern); da.GetData(5, ref mill.FinishPattern); da.GetData(6, ref mill.FinishAngle); da.GetData(7, ref mill.Stock);
             da.GetData(8, ref mill.Hold); da.GetData(9, ref mill.Tabs); da.GetData(10, ref mill.TabWidth); da.GetData(11, ref mill.HoldHeight); da.GetData(12, ref file); da.GetData(13, ref save);
             mill.RoughAngle = mill.FinishAngle + 90;
+            // what is loaded into the machine: the places of both cutters come from there
+            var magazineNotes = new List<string>(); var magazineWarnings = new List<string>();
+            var magazine = Params.Input.Count > 14 ? CncCutterComponent.MagazineOf(da, 14) : null;
+            if (magazine != null)
+            {
+                foreach (bool rough in new[] { true, false })
+                {
+                    var c = rough ? mill.Rough : mill.Finish;
+                    if (c == null) continue;
+                    var loaded = magazine.Load(c, out string note, out int level);
+                    if (rough) mill.Rough = loaded; else mill.Finish = loaded;
+                    if (note == null) continue;
+                    magazineNotes.Add((rough ? "Rough cutter: " : "Finish cutter: ") + note);
+                    if (level > 0) magazineWarnings.Add(note);
+                }
+            }
             var copy = AsyncSolve.Copy(geo);
             string path = save ? FreePath(file, "Relief_" + DateTime.Now.ToString("yyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture) + ".plt") : null;
             Async.Run(da, job =>
@@ -322,6 +571,8 @@ namespace LARGERslicer.Components.CNC
                 mill.Part = SliceEngine.ToMesh(copy, 0.01, new List<string>());
                 if (mill.Part == null) { job.AddRuntimeMessage(GH_RuntimeMessageLevel.Error, "Model cannot be used. Connect a mesh, surface, Brep or SubD."); return; }
                 mill.Solve();
+                if (magazineNotes.Count > 0) mill.Report.InsertRange(0, magazineNotes);
+                foreach (var w in magazineWarnings) job.AddRuntimeMessage(GH_RuntimeMessageLevel.Warning, w);
                 foreach (var m in mill.Messages)
                     job.AddRuntimeMessage(m.Key == 2 ? GH_RuntimeMessageLevel.Error : m.Key == 1 ? GH_RuntimeMessageLevel.Warning : GH_RuntimeMessageLevel.Remark, m.Value);
                 bool stopped = mill.Messages.Any(m => m.Key == 2);
@@ -335,7 +586,8 @@ namespace LARGERslicer.Components.CNC
                 job.SetDataList(6, mill.Travel());
                 if (mill.Result != null) job.SetData(7, mill.Result);
                 if (mill.Placed != null) job.SetData(8, mill.Placed);
-                job.Message = stopped ? "STOP - read the report" : Inv.F($"READY - about {mill.Minutes:0} min");
+                // the reason on the component itself, so nobody has to search the report
+                job.Message = stopped ? Lang.Say("STOP: ", "STOPP: ") + (mill.StopTitle ?? Lang.Say("read the report", "siehe Bericht")) : Lang.Say(Inv.F($"READY - about {mill.Minutes:0} min"), Inv.F($"BEREIT - etwa {mill.Minutes:0} min"));
                 if (path != null && !stopped)
                 {
                     try
@@ -368,7 +620,7 @@ namespace LARGERslicer.Components.CNC
     {
         private bool _done;
         public CncQuickStartComponent()
-            : base("CNC - Quick Start", "CNC Start", "Place this on the canvas to get a complete example for the Zünd: a topography that is roughed out of a plate, finished with a ball and cut out at the end. Replace the model by your own.", "LARGER", "CNC") { }
+            : base("Example 9 - Milling on the Zünd", "Ex 9", "Place it on the canvas: a complete example for the Zünd G3, a topography roughed out of a plate, finished with a ball and cut out at the end, with what is loaded into the machine (CNC - Tool Magazine). Replace the model by your own.", "LARGER", LARGERslicer.Components.Slicer.QuickStartComponent.Section) { }
         public override Guid ComponentGuid => new Guid("C7B1B7B4-6F2E-4A52-8A35-7A0E7D2F9C33");
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("CNCQuickStartIcon.png", this);
         protected override void RegisterInputParams(GH_InputParamManager p) { }
@@ -381,7 +633,8 @@ namespace LARGERslicer.Components.CNC
             base.AddedToDocument(document);
             if (_done) return;
             _done = true;
-            document.ScheduleSolution(5, doc => Build(doc, Attributes.Pivot.X + 160, Attributes.Pivot.Y));
+            // like the other examples: the example stays, the component that placed it goes
+            document.ScheduleSolution(5, doc => { Build(doc, Attributes.Pivot.X + 160, Attributes.Pivot.Y); doc.RemoveObject(this, false); });
         }
 
         internal static void Build(GH_Document doc, float x0, float y0)
@@ -411,7 +664,7 @@ namespace LARGERslicer.Components.CNC
             write("ZÜND G3: FRÄSEN IN DREI SCHRITTEN", 0, -410, 30);
             write("Schruppen (dicker Fräser, Ringe)  >  Schlichten (Kugelfräser, fein)  >  Ausschneiden (rundherum, mit Stegen)", 0, -360, 13);
 
-            var help = panel("SO GEHT ES", "1  MODELL: ein Beispiel wählen (Lageplan, Fassade, Schuppen ...). Eigenes Modell: Kabel zu 'Dein Modell' lösen, dann rechte Maustaste > 'Set one Geometry'. Millimeter, Lage egal.\n\n2  PLATTE: echte Platte messen, Länge, Breite und Dicke eintragen. Die Dicke mit dem Messschieber!\n\n3  FRÄSER: bei 'Magazine' den Platz wählen, in dem der Fräser wirklich steckt. Kugelfräser: Maße des eigenen prüfen.\n\n4  BERICHT lesen. READY = kann gefräst werden. STOP = es wird nichts geschrieben, der Bericht sagt warum.\n\n5  In Rhino ansehen: orange = Schruppen, blau = Schlichten, rot = Ausschneiden, grau = Fahrten mit gehobenem Fräser, dazu das fertige Teil.\n\n6  'Save PLT' anklicken. Die Datei liegt auf dem Schreibtisch.\n\nERSTER LAUF: Schaum, nichts im Weg, Hand am Not-Aus.", 0, -90, 330, 400);
+            var help = panel("SO GEHT ES", "1  MODELL: ein Beispiel wählen (Lageplan, Fassade, Schuppen ...). Eigenes Modell: Kabel zu 'Dein Modell' lösen, dann rechte Maustaste > 'Set one Geometry'. Millimeter, Lage egal.\n\n2  PLATTE: echte Platte messen, Länge, Breite und Dicke eintragen. Die Dicke mit dem Messschieber!\nDrei Regeln: der längste Fräser (6 mm) reicht nur 22 mm tief.\n  - Platte bis 22 mm: das Teil wird ausgeschnitten.\n  - Platte dicker: bei 'Halterung' (Hold) 'Bleibt in der Platte', bei 'Höhe' (Height) 'Bündig mit der Oberseite', Modell höchstens 22 mm hoch.\n  - Rand: die Platte rundum 10 mm plus 6 mm Fräser größer als das Modell.\n\n3  MAGAZIN: bei 'CNC - Tool Magazine' eintragen, welcher Fräser in welchem Platz der Maschine steckt. Die Fräser finden ihren Platz dann selbst; fehlt einer, sagt es die Warnung. Kugelfräser: steckt nicht im Magazin, die Maschine hält an und fragt danach (von Hand 1); Maße des eigenen prüfen.\n\n4  ANSEHEN: der grüne Baustein 'FRÄSEN' zeigt BEREIT (kann gefräst werden) oder STOPP mit dem Grund, z. B. 'STOPP: Platte zu dick für den Fräser'. Mit der Maus über die Sprechblase oben am Baustein: dort steht, was zu tun ist. Gelb = Hinweis, es geht trotzdem.\n\n5  In Rhino ansehen: orange = Schruppen, blau = Schlichten, rot = Ausschneiden, grau = Fahrten mit gehobenem Fräser, dazu das fertige Teil.\n\n6  'Save PLT' anklicken. Die Datei liegt auf dem Schreibtisch.\n\nERSTER LAUF: Schaum, nichts im Weg, Hand am Not-Aus.", 0, -90, 330, 545);
             var relief = new CncReliefComponent(); place(relief, 500, -225); relief.Hidden = true; setInt(relief.Params.Input[0], ReliefPatterns.Names.Length - 1);
             var model = new Grasshopper.Kernel.Parameters.Param_Geometry { NickName = "Dein Modell" };
             place(model, 820, -190);
@@ -425,13 +678,18 @@ namespace LARGERslicer.Components.CNC
             plate.Hidden = true;
             group("2  PLATTE (messen!)", colour(150, 110, 200), new IGH_DocumentObject[] { plate });
 
-            var thick = new CncCutterComponent(); place(thick, 500, 500); setInt(thick.Params.Input[0], 0); setInt(thick.Params.Input[1], 13);
-            var fine = new CncCutterComponent(); place(fine, 500, 800); setInt(fine.Params.Input[0], 3); setInt(fine.Params.Input[1], 14); setNum(fine.Params.Input[3], 0.6);
+            // what is loaded into the machine (place 3: R206-A, place 4: ball 6 mm); the cutters take their places from it
+            var magazine = new CncToolMagazineComponent(); place(magazine, 165, 900);
+            group("3  MAGAZIN: was in der Maschine steckt", colour(120, 120, 130), new IGH_DocumentObject[] { magazine });
+            var thick = new CncCutterComponent(); place(thick, 500, 500); setInt(thick.Params.Input[0], 0); setInt(thick.Params.Input[1], 0);
+            var fine = new CncCutterComponent(); place(fine, 500, 840); setInt(fine.Params.Input[0], 3); setInt(fine.Params.Input[1], 1); setNum(fine.Params.Input[3], 0.6); // no ball in the magazine (30.11.2026): changed by hand, bit 1
+            thick.Params.Input[10].AddSource(magazine.Params.Output[0]); fine.Params.Input[10].AddSource(magazine.Params.Output[0]);
             group("3a  DICKER FRÄSER: schruppt und schneidet aus", colour(232, 135, 12), new IGH_DocumentObject[] { thick });
             group("3b  KUGELFRÄSER: schlichtet", colour(10, 132, 255), new IGH_DocumentObject[] { fine });
 
             var mill = new CncRoughFinishComponent(); place(mill, 900, 200);
             mill.Params.Input[0].AddSource(model); mill.Params.Input[1].AddSource(plate.Params.Output[0]); mill.Params.Input[2].AddSource(thick.Params.Output[0]); mill.Params.Input[3].AddSource(fine.Params.Output[0]);
+            mill.Params.Input[14].AddSource(magazine.Params.Output[0]);
             mill.Hidden = true;
             group("4  FRÄSEN  (Save PLT schreibt die Datei)", colour(48, 176, 110), new IGH_DocumentObject[] { mill });
 

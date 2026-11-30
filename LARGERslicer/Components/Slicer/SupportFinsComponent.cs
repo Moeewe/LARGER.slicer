@@ -22,7 +22,7 @@ namespace LARGERslicer.Components.Slicer
                   "Thin fins outside the part that hold up overhangs. Each fin stands square to the outer wall, from the bed up to just under the overhang, and is part of the one continuous line: the path leaves the wall, runs out and comes back beside itself. It touches the part through a narrow neck, so it is easy to cut off. Use it after Walls (and after Bottom Fill and infill), right before Continuous Path.") { }
 
         public override Guid ComponentGuid => new Guid("24D16B84-E160-448E-BEF4-C580F1F4C149");
-        public override GH_Exposure Exposure => GH_Exposure.tertiary;
+        public override GH_Exposure Exposure => GH_Exposure.quarternary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerFinsIcon.png");
 
         protected override void RegisterInputParams(GH_InputParamManager p)

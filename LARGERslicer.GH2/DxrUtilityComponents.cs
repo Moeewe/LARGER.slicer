@@ -269,7 +269,7 @@ namespace LARGERslicer.GH2
             inputs.AddText("Watch Folder", "Folder", "Optional folder to scan for latest file. If empty, common default folders are tried.", Access.Item, Requirement.MayBeMissing).Set(string.Empty);
             inputs.AddBoolean("Use Latest From Folder", "Latest", "If True, checks newest matching file in folder. If False, uses explicit File Path.", ("Latest", "Newest file in the folder"), ("File Path", "The explicit file path")).Set(true);
             inputs.AddText("Allowed Extensions", "Ext", "Extensions considered for auto-scan (e.g. .dxr, .gcode, .nc).", Access.Twig, Requirement.MayBeMissing);
-            inputs.AddInteger("Max Filename Length", "NameLen", "Maximum allowed filename length in characters.").Set(64);
+            inputs.AddInteger("Max Filename Length", "NameLen", "Maximum allowed filename length in characters.").Set(45);
             inputs.AddNumber("Large File Threshold MB", "LargeMB", "If file is larger than this and has almost no valid commands, it becomes NO GO.").Set(25.0);
             inputs.AddInteger("Min Command Lines", "MinCmd", "Minimum amount of valid movement command lines.").Set(3);
             inputs.AddText("Code Input", "Code", "Optional DXR/GCode text or line list to validate directly. If provided, file loading is skipped.", Access.Tree, Requirement.MayBeMissing);
@@ -289,7 +289,7 @@ namespace LARGERslicer.GH2
             if (!access.GetItem(1, out watchFolder) || watchFolder == null) watchFolder = string.Empty;
             if (!access.GetItem(2, out useLatest)) useLatest = true;
             var allowedExtensionsInput = access.ItemArray(3, out ext) && ext != null ? ext.ToList() : new List<string>();
-            if (!access.GetItem(4, out maxFileNameLength)) maxFileNameLength = 64;
+            if (!access.GetItem(4, out maxFileNameLength)) maxFileNameLength = 45;
             if (!access.GetItem(5, out largeFileThresholdMb)) largeFileThresholdMb = 25.0;
             if (!access.GetItem(6, out minCommandLines)) minCommandLines = 3;
             // Grasshopper 1 joined every item of the Code input, of all branches, into one text
@@ -394,6 +394,8 @@ namespace LARGERslicer.GH2
 
                         if (LooksBinary(resolvedPath))
                             fatalIssues.Add("File looks binary/corrupted (contains null bytes). DXR/GCode must be plain text.");
+
+                        LARGERslicer.Toolpaths.OutputFile.CheckWeberFile(resolvedPath, fatalIssues, warnings);
 
                         lines = File.ReadAllLines(resolvedPath, Encoding.UTF8);
                         textLineCount = lines.Length;
@@ -628,8 +630,16 @@ namespace LARGERslicer.GH2
                 return false;
             }
 
-            if (fileName.Length > maxLength)
+            if (fileName.Length > 50)
+            {
+                fatalIssues.Add($"Filename has {fileName.Length} characters: the Weber control cuts names at 50 and stops the program. Use at most {Math.Min(maxLength, 50)}.");
+                ok = false;
+            }
+            else if (fileName.Length > maxLength)
                 warnings.Add($"Filename is long ({fileName.Length} > {maxLength}). Use shorter names for machine stability.");
+
+            if (baseName.Contains(" "))
+                warnings.Add("Filename contains spaces. Use underscores: some controls do not read spaces.");
 
             if (baseName.Contains("."))
             {
@@ -639,7 +649,7 @@ namespace LARGERslicer.GH2
 
             if (!SafeBaseNameRegex.IsMatch(baseName))
             {
-                fatalIssues.Add("Filename contains special characters. Allowed: A-Z, a-z, 0-9, underscore, hyphen, space.");
+                fatalIssues.Add("Filename contains special characters. Allowed: A-Z, a-z, 0-9, underscore, hyphen (no umlauts, no ß).");
                 ok = false;
             }
 

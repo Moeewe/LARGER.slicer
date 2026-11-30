@@ -24,7 +24,7 @@ namespace LARGERslicer.Components.Slicer
                   "Textures in the wall: knit, pixels, ribs, waves, zigzag, dots, loops or a picture. Every layer is a row of points; they are pulled out of the wall along its normal in a rhythm, and the rhythm moves on from layer to layer. Small pulls give a fine knit, large ones let the bead hang in loops. Use it after Continuous Path and before Start and End. The path stays one line: only the walls move, seam ramps, bridges and infill stay, and the pattern fades out at the seam.") { }
 
         public override Guid ComponentGuid => new Guid("6147C32D-8EEB-4731-B299-7F3B95F01FC4");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerPatternIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

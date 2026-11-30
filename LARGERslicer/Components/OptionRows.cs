@@ -197,25 +197,19 @@ namespace LARGERslicer.Components
             return new RectangleF(r.X + 3f, r.Y + r.Height / 2f - 4.5f, 9f, 9f);
         }
 
-        /// <summary>The sign of an input set in a Control Panel: two slider lines with their knobs, in the ink of the
-        /// component's text (as Grasshopper's own flatten and graft signs).</summary>
+        /// <summary>The sign of an input set in a Control Panel: a small green dot with a dark rim, like a lamp
+        /// that says "connected" (grey when the component is locked).</summary>
         private void DrawMark(Graphics g, RectangleF m)
         {
             if (m.IsEmpty) return;
             var old = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            var ink = Owner.Locked ? Color.FromArgb(110, 110, 110) : Color.FromArgb(35, 35, 35);
-            using (var pen = new Pen(ink, 1f))
-            using (var knob = new SolidBrush(ink))
-            {
-                float[] at = { 0.3f, 0.7f };
-                for (int k = 0; k < 2; k++)
-                {
-                    float yy = m.Y + 2.5f + k * 4f;
-                    g.DrawLine(pen, m.X, yy, m.Right, yy);
-                    float kx = m.X + m.Width * at[k];
-                    g.FillRectangle(knob, kx - 1.25f, yy - 2f, 2.5f, 4f);
-                }
-            }
+            var dot = new RectangleF(m.X + 1.5f, m.Y + 1.5f, 6f, 6f);
+            var fill = Owner.Locked ? Color.FromArgb(150, 150, 150) : Color.FromArgb(60, 190, 75);
+            var rim = Owner.Locked ? Color.FromArgb(100, 100, 100) : Color.FromArgb(25, 95, 35);
+            using (var br = new SolidBrush(fill)) g.FillEllipse(br, dot);
+            using (var pen = new Pen(rim, 1f)) g.DrawEllipse(pen, dot);
+            if (!Owner.Locked)
+                using (var shine = new SolidBrush(Color.FromArgb(150, 255, 255, 255))) g.FillEllipse(shine, dot.X + 1.3f, dot.Y + 1.1f, 2.2f, 1.8f);
             g.SmoothingMode = old;
         }
 
@@ -229,7 +223,7 @@ namespace LARGERslicer.Components
                 var panel = ControlRegistry.PanelOf(Owner);
                 var po = panel.HasValue ? Owner.OnPingDocument()?.FindObject(panel.Value, true) : null;
                 e.Title = ((GH_Component)Owner).Params.Input[k].Name + ": set in the Control Panel";
-                e.Text = "This input gets its value from the Control Panel" + (po != null && po.NickName != po.Name ? " '" + po.NickName + "'" : "") + ". Select the panel to see everything it sets. A wire into the input still wins.";
+                e.Text = Lang.T("This input gets its value from the Control Panel") + (po != null && po.NickName != po.Name ? " '" + po.NickName + "'" : "") + ". " + Lang.T("Select the panel to see everything it sets. A wire into the input still wins.");
                 return;
             }
             base.SetupTooltip(canvasPoint, e);
@@ -246,7 +240,7 @@ namespace LARGERslicer.Components
                 if (rect.IsEmpty) continue;
                 if (r.Kind == RowKind.Label)
                 {
-                    string lt = r.TextOf != null ? SafeText(r.TextOf) : r.Label;
+                    string lt = Lang.T(r.TextOf != null ? SafeText(r.TextOf) : r.Label);
                     var font = r.Caption ? GH_FontServer.StandardBold : GH_FontServer.Small;
                     // too long: cut with an ellipsis (the full text is in the tooltip of the component it comes from)
                     while (lt.Length > 4 && GH_FontServer.StringWidth(lt, font) > rect.Width - 4) lt = lt.Substring(0, lt.Length - 2).TrimEnd() + "…";
@@ -296,8 +290,8 @@ namespace LARGERslicer.Components
         {
             switch (r.Kind)
             {
-                case RowKind.Choice: int v = IntOf(r, p); return r.Items != null && v >= 0 && v < r.Items.Length ? Short(r.Items[v]) : v.ToString(CultureInfo.InvariantCulture);
-                case RowKind.Toggle: bool on = r.GetSetting != null ? r.GetSetting() : GetBool(p); return on ? "on" : "off";
+                case RowKind.Choice: int v = IntOf(r, p); return r.Items != null && v >= 0 && v < r.Items.Length ? Short(Lang.T(r.Items[v])) : v.ToString(CultureInfo.InvariantCulture);
+                case RowKind.Toggle: bool on = r.GetSetting != null ? r.GetSetting() : GetBool(p); return Lang.T(on ? "on" : "off");
                 default: return WithUnit(r, NumOf(r, p));
             }
         }
@@ -326,26 +320,27 @@ namespace LARGERslicer.Components
         {
             active = false; connected = false;
             IGH_Param p = Param(r);
-            if (p != null && p.SourceCount > 0) { connected = true; return r.Label + ": connected"; }
-            if (r.Wired != null && SafeBool(r.Wired)) { connected = true; return r.Label + ": " + Value(r, p) + "  (wire)"; }
+            string label = Lang.T(r.Label);
+            if (p != null && p.SourceCount > 0) { connected = true; return label + ": " + Lang.T("connected"); }
+            if (r.Wired != null && SafeBool(r.Wired)) { connected = true; return label + ": " + Value(r, p) + "  (" + Lang.T("wire") + ")"; }
             switch (r.Kind)
             {
                 case RowKind.Choice:
                     int v = IntOf(r, p);
-                    string item = r.Shown != null ? Short(r.Shown) : r.Items != null && v >= 0 && v < r.Items.Length ? Short(r.Items[v]) : v.ToString(CultureInfo.InvariantCulture);
-                    return r.Label + ": " + item + "  ▾";
+                    string item = r.Shown != null ? Short(Lang.T(r.Shown)) : r.Items != null && v >= 0 && v < r.Items.Length ? Short(Lang.T(r.Items[v])) : v.ToString(CultureInfo.InvariantCulture);
+                    return label + ": " + item + "  ▾";
                 case RowKind.Number:
                     {
                         double nv = _drag == index ? _dragValue : NumOf(r, p);
-                        if (r.ZeroText != null && Math.Abs(nv) < 1e-12) { string z = null; try { z = r.ZeroText(); } catch { } if (!string.IsNullOrEmpty(z)) return r.Label + ": " + z; }
-                        return r.Label + ": " + WithUnit(r, nv);
+                        if (r.ZeroText != null && Math.Abs(nv) < 1e-12) { string z = null; try { z = r.ZeroText(); } catch { } if (!string.IsNullOrEmpty(z)) return label + ": " + Lang.T(z); }
+                        return label + ": " + WithUnit(r, nv);
                     }
                 case RowKind.Toggle:
                     active = r.GetSetting != null ? r.GetSetting() : GetBool(p);
-                    if (!string.IsNullOrEmpty(r.On)) return active ? r.On : r.Off;
-                    return r.Label + ": " + (active ? "on" : "off");
+                    if (!string.IsNullOrEmpty(r.On)) return Lang.T(active ? r.On : r.Off);
+                    return label + ": " + Lang.T(active ? "on" : "off");
                 default:
-                    return r.Label + (_waiting.Contains(r.Input) ? " (when ready)" : "");
+                    return label + (_waiting.Contains(r.Input) ? " (" + Lang.T("when ready") + ")" : "");
             }
         }
 
@@ -444,7 +439,7 @@ namespace LARGERslicer.Components
                 {
                     var r = Rows[ri];
                     var menu = new ContextMenuStrip();
-                    var item = new ToolStripMenuItem("Slider for an optimiser (Galapagos)") { ToolTipText = "Puts a number slider into this input, beside its component. Galapagos and other optimisers can then change it as a gene; the panel shows the slider." };
+                    var item = new ToolStripMenuItem(Lang.T("Slider for an optimiser (Galapagos)")) { ToolTipText = Lang.T("Puts a number slider into this input, beside its component. Galapagos and other optimisers can then change it as a gene; the panel shows the slider.") };
                     item.Click += (s2, a2) => r.MakeSlider();
                     menu.Items.Add(item);
                     menu.Show(sender, e.ControlLocation);
@@ -547,12 +542,12 @@ namespace LARGERslicer.Components
             }
             if (!double.IsNaN(r.Default) && !(r.Presets ?? new double[0]).Any(v => Math.Abs(v - r.Default) < 1e-9))
             {
-                var def = new ToolStripMenuItem("Default: " + WithUnit(r, r.Default));
+                var def = new ToolStripMenuItem(Lang.T("Default") + ": " + WithUnit(r, r.Default));
                 def.Click += (s, a) => SetNumber(r, r.Default);
                 menu.Items.Add(def);
             }
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(new ToolStripLabel("Type a value, then Enter:"));
+            menu.Items.Add(new ToolStripLabel(Lang.T("Type a value, then Enter:")));
             GH_DocumentObject.Menu_AppendTextItem(menu, Num(now, r.Decimals), (s, a) =>
             {
                 if (a.KeyCode != Keys.Enter) return;
@@ -563,7 +558,7 @@ namespace LARGERslicer.Components
                     SetNumber(r, typed);
                 }
             }, null, true);
-            var hint = new ToolStripLabel("Tip: drag the row left or right (Shift = fine)") { ForeColor = Color.DimGray };
+            var hint = new ToolStripLabel(Lang.T("Tip: drag the row left or right (Shift = fine)")) { ForeColor = Color.DimGray };
             menu.Items.Add(hint);
             menu.Show(canvas, e.ControlLocation);
         }
@@ -582,7 +577,7 @@ namespace LARGERslicer.Components
                     for (int k = 0; r.Items != null && k < r.Items.Length; k++)
                     {
                         int value = k;
-                        var item = new ToolStripMenuItem(r.Items[k]) { Checked = r.Shown != null ? r.Items[k] == r.Shown : k == now };
+                        var item = new ToolStripMenuItem(Lang.T(r.Items[k])) { Checked = r.Shown != null ? r.Items[k] == r.Shown : k == now };
                         item.Click += (s, a) => { if (PutOwn(r, value)) { r.Picked?.Invoke(value); canvas.Refresh(); return; } Set(comp, r.Input, new GH_Integer(value), true, () => r.Picked?.Invoke(value)); };
                         menu.Items.Add(item);
                     }

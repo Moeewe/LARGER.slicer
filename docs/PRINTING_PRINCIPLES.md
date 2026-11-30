@@ -174,7 +174,7 @@ Other machine conventions:
   `M106 S153` (60 %) after layer 4 (handbook: no cooling on layers 1-4).
 - The Weber DXR expects a vertical extruder as A 0, B 0, C 0.
 - File names carry machine, date and time, part, weight and print time:
-  `DXR_2611051216_Test Object_2668g_53min.dxr` (weight from `PrintSettings.Density`, 1.25 g/cm³ by default).
+  `DXR_2611051216_Test_Object_2668g_53min.dxr` (weight from `PrintSettings.Density`, 1.25 g/cm³ by default).
 - Machine kinds (`Machines.cs`, as in LARGER.app): gantry, bed slinger and delta print flat and
   non-planar layers with a vertical nozzle; a belt printer prints only at its belt angle; only a robot
   can tilt the tool (angled and multi-axis).

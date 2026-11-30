@@ -12,12 +12,44 @@ Englische Version: [KUKA Robot Troubleshooting Guide](KUKA_ROBOT_TROUBLESHOOTING
 
 „Keine Bewegung“ allein ist keine eindeutige Fehlerursache. Zuerst Meldungen, Sicherheitsfreigabe und Betriebsart prüfen; die [Fehlersuche in der Bedienanleitung](<../../EXAMPLE FILES/00 - WEBER - GINGER [Robotic] 3D Printing/00 - WEBER - DXR25 - README/README Weber DXR25 PRINTER QUICK START GUIDE GERMAN.md#roboter-bewegt-sich-nicht-status-und-startfreigabe-prüfen>) hilft bei der Zuordnung. Danach den passenden Ablauf vollständig lesen.
 
+- [Steuerung lädt die Datei nicht: Länge des Strings überschritten, GCode_ReadConfig](#problem-steuerung-lädt-die-datei-nicht-länge-des-strings-überschritten-gcode_readconfig)
 - [Roboter reagiert nicht / Referenzfahrt beginnt nicht](#problem-roboter-reagiert-nicht--start--referenz--oder-justagefahrt-wird-nicht-ausgeführt)
 - [Bremstest / Startbewegung beginnt nicht](#problem-roboter-führt-bremstest--startbewegung-nach-dem-start-nicht-aus)
 - [Notstopp nahe Sicherheitszaun](#problem-notstop-nahe-sicherheitszaun-multiaxialer-druck)
 - [Seltener Sonderfall: Roboter nicht justiert, externe Achse E1](#problem-roboter-nicht-justiert-e1)
 
 Nur bei ausdrücklichen **E1-Justagemeldungen** (**KSS01347**, **KSS00106 E1**, **KSS15047**) den E1-Ablauf verwenden; eine fehlende Justage lässt sich nicht durch wiederholte Programm-Resets beheben.
+
+## Problem: Steuerung lädt die Datei nicht (Länge des Strings überschritten, GCode_ReadConfig)
+
+### Symptome
+
+In der Meldungsliste des HMI erscheint beim Auswählen oder Starten einer .dxr-Datei, und der Roboter bricht beim Start ab:
+
+- `Variable GCODE_Name(n).Name: Länge des Strings überschritten. String wurde auf 50 Zeichen gekürzt`
+- `Fehler 'no tag 'RECIPE_Name(n).Visible'' in Skript <GCode_BuiltList>`
+- `Fehler 'Index außerhalb des gültigen Bereichs: '[number: 0]'' in Skript <GCode_ReadConfig>`
+- `Fehler beim Starten des Programms: D:\Weber\Scripts...`
+
+### Ursache
+
+Dateiname oder Dateiformat. Am 30.11.2026 mit der Datei `Weber Robot and Ginger V2 - DXR Generator (DXR CODE MAKER    ROBOT SYST) 7.dxr`: 76 Zeichen, Leerzeichen, Klammern, Mac-Zeilenenden und ein Umlaut in der letzten Zeile. Dasselbe Programm als `T1_Probelauf.dxr` (kurzer Name, Windows-Zeilenenden, reines ASCII) lief.
+
+### Was die Steuerung braucht
+
+| | Regel |
+|---|---|
+| Name | höchstens 50 Zeichen mit Endung (LARGER.slicer schreibt höchstens 45) |
+| Zeichen | nur `A-Z a-z 0-9 _ -`; keine Leerzeichen, Klammern, Umlaute (ä ö ü ß), kein zweiter Punkt |
+| Zeilenenden | Windows (CR LF), wie die Dateien von Webers eigenem Postprozessor |
+| Inhalt | reines ASCII; Kopfzeile `;number of rows in org. Gcode =[…]` |
+| KUKA-Programm | der `DEF`-Name in der .src ist der Dateiname |
+
+### Abhilfe
+
+1. Datei mit dem `DXR Generator` neu speichern (ab 2.0.5 schreibt er alles oben Genannte) oder von Hand kurz umbenennen, z. B. `T1_Test.dxr`.
+2. Mit `DXR File Health Check` prüfen, bis **GO** erscheint: lange Namen, Mac-Zeilenenden und Umlaute meldet er als NO GO.
+3. Datei am HMI neu laden.
 
 ## Sicherheit und Voraussetzungen
 

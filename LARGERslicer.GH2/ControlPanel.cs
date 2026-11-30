@@ -145,7 +145,7 @@ namespace LARGERslicer.GH2
         internal static readonly Dictionary<string, string[]> Essential = new Dictionary<string, string[]>
         {
             { "Machine Profile", new[] { "Preset", "Factor" } },
-            { "Print Settings", new[] { "Nozzle", "Bead Width", "Layer Height", "Speed", "Flow" } },
+            { "Print Settings", new[] { "Nozzle", "Installed Nozzle", "Bead Width", "Layer Height", "Speed", "Flow" } },
             { "Easy Slicer", new[] { "Bead Width", "Layer Height", "Speed", "Walls", "Bottom Layers", "Spiral", "Brim" } },
             { "Slice", new[] { "Angle", "Guide Mode" } },
             { "Walls", new[] { "Count" } },

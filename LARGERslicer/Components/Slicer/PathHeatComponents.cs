@@ -122,8 +122,8 @@ namespace LARGERslicer.Components.Slicer
                   "Draws a toolpath coloured by one value per point (the layer height or tilt of Reshape Path, ...), with a title and a colour bar.") { }
 
         public override Guid ComponentGuid => new Guid("9B3C1E57-2D84-4F06-B7A9-61E0C4D2F812");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
-        protected override Bitmap Icon => IconHelper.Load("SlicerResultFieldIcon.png", this);
+        public override GH_Exposure Exposure => GH_Exposure.senary;
+        protected override Bitmap Icon => IconHelper.Load("SlicerPathHeatIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
         {

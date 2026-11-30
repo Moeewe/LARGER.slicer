@@ -220,7 +220,7 @@ namespace LARGERslicer.GH2
                 filePath = folder;
                 info.Add("WARNING: File name is empty - only folder path will be used");
             }
-            else filePath = Path.Combine(folder, name + ext);
+            else filePath = Path.Combine(folder, LARGERslicer.Toolpaths.OutputFile.MachineSafe(name + ext));
             info.Add($"Input folder: '{folder}'");
             info.Add($"Input name: '{name}'");
             info.Add($"Input extension: '{ext}'");
@@ -260,9 +260,8 @@ namespace LARGERslicer.GH2
                 }
                 if (!Directory.Exists(folder))
                     throw new DirectoryNotFoundException($"Directory does not exist and could not be created: {folder}");
-                // UTF-8 WITHOUT BOM, as robot controllers need it
-                using (var writer = new StreamWriter(filePath, false, new System.Text.UTF8Encoding(false)))
-                    foreach (string line in lines) writer.WriteLine(line);
+                // machine files: ASCII, Windows line ends for the Weber / KUKA / CNC controls (as Weber's own files)
+                LARGERslicer.Toolpaths.OutputFile.WriteText(filePath, lines);
                 if (!File.Exists(filePath))
                     throw new IOException("File was not created - write operation may have failed silently");
                 var fi = new FileInfo(filePath);

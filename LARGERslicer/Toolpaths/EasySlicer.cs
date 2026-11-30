@@ -277,6 +277,55 @@ namespace LARGERslicer.Toolpaths
             return s.Length == 0 ? "Print" : s;
         }
 
+        /// <summary>
+        /// For names of machine files: letters, digits, minus and underscore only (spaces become underscores,
+        /// ä ö ü ß become ae oe ue ss). The Weber control reports "Länge des Strings überschritten" for names
+        /// over 50 characters and stops at umlauts, dots inside the name and other special characters.
+        /// </summary>
+        public static string MachineClean(string name)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char ch in (name ?? "").Trim())
+            {
+                switch (ch)
+                {
+                    case 'ä': sb.Append("ae"); continue;
+                    case 'ö': sb.Append("oe"); continue;
+                    case 'ü': sb.Append("ue"); continue;
+                    case 'Ä': sb.Append("Ae"); continue;
+                    case 'Ö': sb.Append("Oe"); continue;
+                    case 'Ü': sb.Append("Ue"); continue;
+                    case 'ß': sb.Append("ss"); continue;
+                }
+                sb.Append(char.IsLetterOrDigit(ch) && ch < 128 || ch == '-' || ch == '_' ? ch : '_');
+            }
+            string s = sb.ToString();
+            while (s.Contains("__")) s = s.Replace("__", "_");
+            s = s.Trim('_', '-');
+            return s.Length == 0 ? "Print" : s;
+        }
+
+        /// <summary>Longest name of a machine file, ending included (the Weber control cuts at 50).</summary>
+        public const int MaxMachineName = 45;
+
+        private static readonly string[] MachineEndings = { ".dxr", ".gcode", ".gco", ".nc", ".tap", ".plt", ".script" };
+
+        /// <summary>
+        /// A file name a machine control reads: only A-Z a-z 0-9 _ -, one dot (before the ending), at most
+        /// MaxMachineName characters. Names of other files stay as they are.
+        /// </summary>
+        public static string MachineSafe(string fileName)
+        {
+            string ext = System.IO.Path.GetExtension(fileName ?? "").ToLowerInvariant();
+            if (Array.IndexOf(MachineEndings, ext) < 0) return fileName;
+            string b = MachineClean(System.IO.Path.GetFileNameWithoutExtension(fileName));
+            while (b.Contains("_-_")) b = b.Replace("_-_", "-");
+            int room = MaxMachineName - ext.Length;
+            // too long: keep the start and the end (where a number tells files apart)
+            if (b.Length > room) b = b.Substring(0, room - 9).TrimEnd('_', '-') + "_" + b.Substring(b.Length - 8).TrimStart('_', '-');
+            return b + ext;
+        }
+
         /// <summary>Weight of the printed material in grams: volume of the beads x density.</summary>
         public static double Grams(double volumeMm3, PrintSettings st) => volumeMm3 / 1000.0 * (st != null && st.Density > 0 ? st.Density : 1.25);
 
@@ -284,7 +333,8 @@ namespace LARGERslicer.Toolpaths
         /// The name a print file gets when none is given, as the FH Muenster names its files:
         /// PREFIX_date and time_name of the part_weight_time, e.g. DXR_2611051216_Test Object_2668g_53min.dxr.
         /// The date and time (year month day hour minute) keep the files of a day in order; weight
-        /// and time say at a glance how much material and how long. At most 64 characters.
+        /// and time say at a glance how much material and how long. At most MaxMachineName characters,
+        /// no spaces (DXR_2611051216_Test_Object_2668g_53min.dxr).
         /// </summary>
         public static string Name(string prefix, string part, Toolpath tp, string extension)
         {
@@ -304,12 +354,12 @@ namespace LARGERslicer.Toolpaths
             if (!double.IsNaN(grams) && !double.IsNaN(minutes))
                 tail = "_" + (grams > 0 ? Math.Max(1, Math.Round(grams)) : 0).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "g_"
                      + Math.Max(1, Math.Round(minutes)).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "min";
-            string head = Clean(prefix).ToUpperInvariant() + "_" + stamp + "_";
+            string head = MachineClean(prefix).ToUpperInvariant() + "_" + stamp + "_";
             extension = extension ?? "";
             if (extension.Length > 0 && !extension.StartsWith(".")) extension = "." + extension;
-            string name = Clean(part);
-            int room = 64 - head.Length - tail.Length - extension.Length;
-            if (name.Length > room) name = name.Substring(0, Math.Max(1, room)).Trim();
+            string name = MachineClean(part);
+            int room = MaxMachineName - head.Length - tail.Length - extension.Length;
+            if (name.Length > room) name = name.Substring(0, Math.Max(1, room)).TrimEnd('_', '-');
             return head + name + tail + extension;
         }
 
@@ -318,9 +368,91 @@ namespace LARGERslicer.Toolpaths
         {
             string path = Resolve(file, defaultName);
             string dir = System.IO.Path.GetDirectoryName(path);
+            // machine files get a name the control reads (no umlauts, spaces, extra dots; short)
+            path = string.IsNullOrEmpty(dir) ? MachineSafe(path) : System.IO.Path.Combine(dir, MachineSafe(System.IO.Path.GetFileName(path)));
             if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir)) throw new System.IO.DirectoryNotFoundException(Inv.F($"The folder {dir} does not exist."));
-            System.IO.File.WriteAllLines(path, lines);
+            WriteText(path, lines);
             return path;
+        }
+
+        // controls that run on Windows (Weber DXR, KUKA, CNC): Windows line ends, as Weber's own files have
+        private static readonly string[] WindowsEndings = { ".dxr", ".src", ".dat", ".nc", ".tap" };
+
+        /// <summary>
+        /// Writes the lines. Machine files are written in plain ASCII (ä ö ü ß as ae oe ue ss), and files for the
+        /// Weber DXR, KUKA and CNC controls with Windows line ends (CR LF), as the files of Weber's own
+        /// postprocessor: the Weber control could not read a file with Mac line ends and an umlaut (30.11.2026).
+        /// </summary>
+        public static void WriteText(string path, IEnumerable<string> lines)
+        {
+            string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
+            bool machine = Array.IndexOf(MachineEndings, ext) >= 0 || Array.IndexOf(WindowsEndings, ext) >= 0;
+            if (!machine) { System.IO.File.WriteAllLines(path, lines); return; }
+            string nl = Array.IndexOf(WindowsEndings, ext) >= 0 ? "\r\n" : "\n";
+            using (var w = new System.IO.StreamWriter(path, false, new System.Text.ASCIIEncoding()))
+            {
+                w.NewLine = nl;
+                foreach (var l in lines) w.WriteLine(Ascii(l));
+            }
+        }
+
+        /// <summary>
+        /// What the Weber DXR control (and the KUKA) need from a file, learned at the machine on 30.11.2026:
+        /// a name of at most 50 characters (45 to be safe) of A-Z a-z 0-9 _ - with one dot, Windows line ends
+        /// (CR LF) and plain ASCII, as the files of Weber's own postprocessor. Adds what a file breaks to
+        /// 'fatal' (the control stops) and what may trouble it to 'warnings'. Only .dxr, .src and .dat are checked.
+        /// </summary>
+        public static void CheckWeberFile(string path, List<string> fatal, List<string> warnings)
+        {
+            string ext = System.IO.Path.GetExtension(path ?? "").ToLowerInvariant();
+            if (ext != ".dxr" && ext != ".src" && ext != ".dat") return;
+            byte[] b;
+            try { b = System.IO.File.ReadAllBytes(path); } catch { return; }
+            int crlf = 0, lf = 0, nonAscii = 0, firstNonAscii = -1, line = 1;
+            for (int i = 0; i < b.Length; i++)
+            {
+                if (b[i] == 10) { if (i > 0 && b[i - 1] == 13) crlf++; else lf++; line++; }
+                else if (b[i] > 126 && nonAscii++ == 0) firstNonAscii = line;
+            }
+            if (lf > 0)
+                fatal.Add(Inv.F($"{lf} line(s) end with a Mac line end (LF only). The Weber control reads Windows line ends (CR LF) as in Weber's own files; with LF it stopped with 'Index außerhalb des gültigen Bereichs' in GCode_ReadConfig. Save the file again with the DXR Generator (it writes CR LF)."));
+            if (nonAscii > 0)
+                fatal.Add(Inv.F($"{nonAscii} byte(s) are not plain ASCII (umlauts, °, other signs), the first in line {firstNonAscii}. The control expects plain ASCII: write ae oe ue ss."));
+            if (ext == ".dxr")
+            {
+                string head = System.Text.Encoding.ASCII.GetString(b, 0, Math.Min(b.Length, 2000));
+                if (head.Contains("number of rows in org. file"))
+                    warnings.Add("Header line 'number of rows in org. file': Weber's own postprocessor writes 'number of rows in org. Gcode'. Save the file again with the DXR Generator.");
+            }
+        }
+
+        /// <summary>Plain ASCII: umlauts spelled out, degree sign as "deg", any other character as '?'.</summary>
+        public static string Ascii(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return s ?? "";
+            bool plain = true;
+            foreach (char c in s) if (c > 126 || (c < 32 && c != '\t')) { plain = false; break; }
+            if (plain) return s;
+            var sb = new System.Text.StringBuilder(s.Length + 8);
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case 'ä': sb.Append("ae"); break;
+                    case 'ö': sb.Append("oe"); break;
+                    case 'ü': sb.Append("ue"); break;
+                    case 'Ä': sb.Append("Ae"); break;
+                    case 'Ö': sb.Append("Oe"); break;
+                    case 'Ü': sb.Append("Ue"); break;
+                    case 'ß': sb.Append("ss"); break;
+                    case '°': sb.Append("deg"); break;
+                    case '×': sb.Append('x'); break;
+                    case '–': case '—': sb.Append('-'); break;
+                    case '\r': case '\n': break;
+                    default: sb.Append(c > 126 ? '?' : c < 32 && c != '\t' ? ' ' : c); break;
+                }
+            }
+            return sb.ToString();
         }
     }
 }

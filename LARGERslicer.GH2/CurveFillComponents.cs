@@ -93,7 +93,7 @@ namespace LARGERslicer.GH2
     [IoId("4610df71-034f-48f3-9115-94397605a618")]
     public sealed class CurveWallZigzagComponent : Component
     {
-        public CurveWallZigzagComponent() : base(Io.Name("Curve Wall and Zigzag", "One continuous print line from a boundary: one wall loop along the outline, then a zigzag infill at the chosen angle inside it. The curve is the outside of the print.", Io.Slicer, Group.Curves)) { }
+        public CurveWallZigzagComponent() : base(Io.Name("Curve Wall and Zigzag", "One continuous print line from a boundary: one wall loop along the outline, then a zigzag infill at the chosen angle inside it. The curve is the outside of the print.", Io.Curves, 0)) { }
         public CurveWallZigzagComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("ContinuousPathFromCurvesIcon");
 
@@ -121,7 +121,7 @@ namespace LARGERslicer.GH2
     [IoId("4630e252-56af-430b-9c86-7fdd1fb80f9c")]
     public sealed class CurveContinuousPathComponent : Component
     {
-        public CurveContinuousPathComponent() : base(Io.Name("Curve Continuous Path", "Turns a closed outline into one continuous print line: the wall first, then the inside following the wall inwards, without lifting and without crossing itself. Holes are walked around.", Io.Slicer, Group.Curves)) { }
+        public CurveContinuousPathComponent() : base(Io.HiddenName("Curve Continuous Path", "Turns a closed outline into one continuous print line: the wall first, then the inside following the wall inwards, without lifting and without crossing itself. Holes are walked around.", Io.Curves, 3)) { }
         public CurveContinuousPathComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("ContinuousToolpathIcon");
 
@@ -146,7 +146,7 @@ namespace LARGERslicer.GH2
     [IoId("3ad92d51-90d1-4816-a8fa-a4223368544b")]
     public sealed class CurveFillCellsComponent : Component
     {
-        public CurveFillCellsComponent() : base(Io.Name("Curve Fill Cells", "One closed print line made of the wall and honeycomb or grid cells. Every cell is a loop; neighbouring loops lie one print width apart and fuse into double walls; short bridges join everything into a single line that never crosses itself. The curve is the outside of the print.", Io.Slicer, Group.Curves)) { }
+        public CurveFillCellsComponent() : base(Io.Name("Curve Fill Cells", "One closed print line made of the wall and honeycomb or grid cells. Every cell is a loop; neighbouring loops lie one print width apart and fuse into double walls; short bridges join everything into a single line that never crosses itself. The curve is the outside of the print.", Io.Curves, 0)) { }
         public CurveFillCellsComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("InfillCellsIcon");
 
@@ -178,7 +178,7 @@ namespace LARGERslicer.GH2
     [IoId("08d009a9-15d3-4d57-877e-94dfa88acb98")]
     public sealed class CurveFillContourComponent : Component
     {
-        public CurveFillContourComponent() : base(Io.Name("Curve Fill Contour", "Fills a region with one line that follows the outline inwards (connected Fermat spiral). Works on shapes with bays and holes; the line never crosses itself. The curve is the outside of the print.", Io.Slicer, Group.Curves)) { }
+        public CurveFillContourComponent() : base(Io.HiddenName("Curve Fill Contour", "Fills a region with one line that follows the outline inwards (connected Fermat spiral). Works on shapes with bays and holes; the line never crosses itself. The curve is the outside of the print.", Io.Curves, 3)) { }
         public CurveFillContourComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("InfillContourIcon");
 
@@ -201,7 +201,7 @@ namespace LARGERslicer.GH2
     [IoId("08792648-4033-4ba6-a4e4-9bac718018bc")]
     public sealed class CurveFillEulerComponent : Component
     {
-        public CurveFillEulerComponent() : base(Io.Name("Curve Fill Euler", "Fills a region with one line that can be drawn without lifting the pen. Concentric = true follows the outline inwards, false prints a wall loop and a zigzag inside. Offset Distance moves the first bead further inside.", Io.Slicer, Group.Curves)) { }
+        public CurveFillEulerComponent() : base(Io.HiddenName("Curve Fill Euler", "Fills a region with one line that can be drawn without lifting the pen. Concentric = true follows the outline inwards, false prints a wall loop and a zigzag inside. Offset Distance moves the first bead further inside.", Io.Curves, 3)) { }
         public CurveFillEulerComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("InfillEulerTransformationIcon");
 
@@ -228,7 +228,7 @@ namespace LARGERslicer.GH2
     [IoId("9ff02f7c-5026-44e6-88b4-486b05d58cb0")]
     public sealed class CurveFillZigzagComponent : Component
     {
-        public CurveFillZigzagComponent() : base(Io.Name("Curve Fill Zigzag", "Fills a region with one zigzag line at a chosen angle. The curve is the outside of the print; lines are one print width apart. Best for simple shapes - on shapes with bays or holes use Single Line Fill with Offsets.", Io.Slicer, Group.Curves)) { }
+        public CurveFillZigzagComponent() : base(Io.Name("Curve Fill Zigzag", "Fills a region with one zigzag line at a chosen angle. The curve is the outside of the print; lines are one print width apart. Best for simple shapes - on shapes with bays or holes use Single Line Fill with Offsets.", Io.Curves, 0)) { }
         public CurveFillZigzagComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("InfillLinesIcon");
 
@@ -253,7 +253,7 @@ namespace LARGERslicer.GH2
     [IoId("8a87afdf-f348-46aa-bc97-1d66b7258086")]
     public sealed class CurveContinuousInfillComponent : Component
     {
-        public CurveContinuousInfillComponent() : base(Io.Name("Curve Continuous Infill", "Fills a closed boundary with one continuous line that follows the outline inwards and never crosses itself. The line starts next to the seam point. Holes are walked around.", Io.Slicer, Group.Curves)) { }
+        public CurveContinuousInfillComponent() : base(Io.Name("Curve Continuous Infill", "Fills a closed boundary with one continuous line that follows the outline inwards and never crosses itself. The line starts next to the seam point. Holes are walked around.", Io.Curves, 0)) { }
         public CurveContinuousInfillComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("ContinuousInfillIcon");
 

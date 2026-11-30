@@ -19,7 +19,7 @@ namespace LARGERslicer.GH2
     {
         public PathHeatComponent() : base(Io.Name("Path Heat", "Draws a toolpath coloured by one value per point (the layer height or tilt of Reshape Path, ...), with a title and a colour bar.", Io.Slicer, Group.Check)) { }
         public PathHeatComponent(IReader reader) : base(reader) { }
-        protected override IIcon IconInternal => Io.Icon("SlicerResultFieldIcon");
+        protected override IIcon IconInternal => Io.Icon("SlicerPathHeatIcon");
 
         protected override void AddInputs(InputAdder inputs)
         {

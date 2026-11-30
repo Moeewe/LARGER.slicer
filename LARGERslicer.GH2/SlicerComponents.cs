@@ -28,13 +28,13 @@ namespace LARGERslicer.GH2
     /// </summary>
     internal static class Group
     {
-        public const int Start = 0;      // settings, machine, material, Easy Slicer, Quick Start
-        public const int Layers = 1;     // Slice and the self-support tools
-        public const int Walls = 2;      // Walls & fill: walls, bottom, infill, support fins
-        public const int Path = 3;       // the one continuous line, corners, start and end, patterns
-        public const int Check = 4;      // checks and the values for the machine
-        public const int Output = 5;     // files and simulation
-        public const int Curves = 6;     // curve tools: own curves, imported G-code, analysis
+        public const int Start = 0;      // the whole chain in one block, and the panel and result of a group
+        public const int Settings = 1;   // print settings, machine profile, material, design rules, print bed
+        public const int Layers = 2;     // Slice and the self-support tools
+        public const int Walls = 3;      // inside a layer: walls, bottom, infill, support fins
+        public const int Path = 4;       // the one continuous line, corners, start and end, patterns, weave, reshape
+        public const int Check = 5;      // checks of the path
+        public const int Output = 6;     // the machine, files, simulation, imported code
     }
 
     internal static partial class Io
@@ -45,11 +45,15 @@ namespace LARGERslicer.GH2
         public const string Robot = "Robot";
         public const string Utilities = "Utilities";
         public const string Cnc = "CNC";
+        /// <summary>Curve tools: one drawn outline becomes one print line, without slicing a part.</summary>
+        public const string Curves = "Curves";
+        /// <summary>Studies and the bridge to the analysis: variants, test series, joints, material field.</summary>
+        public const string Research = "Research";
 
-        public static Nomen Name(string name, string info, string section, int slot) => new Nomen(name, info, Chapter, section, slot, Rank.Normal);
+        public static Nomen Name(string name, string info, string section, int slot) => new Nomen(Lang.T(name), Lang.T(info), Chapter, section, slot, Rank.Normal);
 
         /// <summary>Loads old files, but is not offered on the tab: replaced by the components of Grasshopper 1.</summary>
-        public static Nomen HiddenName(string name, string info, string section, int slot) => new Nomen(name, info, Chapter, section, slot, Rank.Hidden);
+        public static Nomen HiddenName(string name, string info, string section, int slot) => new Nomen(Lang.T(name), Lang.T(info), Chapter, section, slot, Rank.Hidden);
 
         public static T Get<T>(IDataAccess access, int index) where T : class
         {
@@ -124,7 +128,7 @@ namespace LARGERslicer.GH2
     [IoId("b1f0a6a2-3c1d-4f0e-9a51-0c6e5a7d1010")]
     public sealed class DesignRulesComponent : Component
     {
-        public DesignRulesComponent() : base(Io.Name("Design Rules", "Before you model: layer height range, overlap, how thick to model a wall of two beads (CO90, and CO45 at 45 degrees), the layer width for a finished wall at 45 degrees (LW45), corner radius, start and end feature. From the CEAD 45-degree sheets and the Ginger handbook.", Io.Slicer, Group.Start)) { }
+        public DesignRulesComponent() : base(Io.Name("Design Rules", "Before you model: layer height range, overlap, how thick to model a wall of two beads (Wall Thickness, and Wall Thickness 45 at 45 degrees; CEAD: CO90, CO45), the bead width for a finished wall at 45 degrees (Bead Width 45; CEAD: LW45), corner radius, start and end feature. From the CEAD 45-degree sheets and the Ginger handbook.", Io.Slicer, Group.Settings)) { }
         public DesignRulesComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerDesignRulesIcon");
 
@@ -136,16 +140,16 @@ namespace LARGERslicer.GH2
             inputs.AddNumber("Overlap", "OL", "Overlap of two beads side by side in mm. 0 = middle of 5 to 10 % of the bead width.").Set(0.0);
             inputs.AddNumber("Finish Thickness", "t", "Optional: the wall thickness the finished part needs, in mm.").Set(0.0);
             inputs.AddNumber("Milling", "Mill", "Optional: how much is milled away from that wall afterwards, in mm.").Set(0.0);
-            inputs.AddGeneric("Settings", "S", "Optional: Print Settings. Then bead width, layer height, nozzle and overlap are taken from them, so CO90 is exactly what Walls prints.", Access.Item, Requirement.MayBeMissing);
+            inputs.AddGeneric("Settings", "S", "Optional: Print Settings. Then bead width, layer height, nozzle and overlap are taken from them, so Wall Thickness is exactly what Walls prints.", Access.Item, Requirement.MayBeMissing);
         }
 
         protected override void AddOutputs(OutputAdder outputs)
         {
             outputs.AddBoolean("OK", "OK", "True if bead width, nozzle and layer height fit together.");
             outputs.AddText("Report", "R", "The rules with your numbers.", Access.Twig);
-            outputs.AddNumber("CO90", "CO90", "Wall of two beads, layers square to it: model it this thick (mm).");
-            outputs.AddNumber("CO45", "CO45", "Wall of two beads, layers crossing it at 45 degrees: model it this thick (mm).");
-            outputs.AddNumber("LW45", "LW45", "Layer width for the finished wall thickness at 45 degrees (mm).");
+            outputs.AddNumber("Wall Thickness", "Wall", "Model a wall of two beads this thick where the layers stand square to it, as in normal flat printing (mm). CEAD calls it CO90: CAD offset at 90 degrees = 2 x bead width - overlap.");
+            outputs.AddNumber("Wall Thickness 45", "Wall 45", "Model a wall of two beads this thick where the layers cross it at 45 degrees, as in angled printing (mm). CEAD calls it CO45: CAD offset at 45 degrees = 0.707 x (2 x bead width - overlap).");
+            outputs.AddNumber("Bead Width 45", "Bead 45", "Angled printing: the bead width that gives the Finish Thickness when the layers lean 45 degrees, milling included (mm). CEAD calls it LW45: layer width at 45 degrees = 1.41 x (finish thickness - milling).");
             outputs.AddInterval("Layer Range", "HR", "Layer heights the nozzle allows (mm).");
         }
 
@@ -161,7 +165,7 @@ namespace LARGERslicer.GH2
             }
             if (w <= 0) { access.AddError("Invalid bead width", "Bead Width must be greater than 0."); return; }
             var r = DesignRules.Evaluate(w, n, h, ol, t, mill);
-            if (st == null) r.Report.Add(Inv.F($"Walls prints with the overlap of Print Settings (15 % by default): two walls of {w:0.##} mm are {2 * w - 0.15 * w:0.##} mm thick there. Connect Settings to get CO90 for exactly what is printed."));
+            if (st == null) r.Report.Add(Inv.F($"Walls prints with the overlap of Print Settings (15 % by default): two walls of {w:0.##} mm are {2 * w - 0.15 * w:0.##} mm thick there. Connect Settings to get the Wall Thickness for exactly what is printed."));
             if (!r.Ok) access.AddWarning("Rule not met", r.Report.Find(l => l.Contains("TOO")) ?? "See Report.");
             access.SetItem(0, r.Ok); access.SetTwig(1, r.Report.ToArray(), null, null);
             access.SetItem(2, r.CO90); access.SetItem(3, r.CO45); access.SetItem(4, r.LW45);
@@ -173,7 +177,7 @@ namespace LARGERslicer.GH2
     [IoId("b1f0a6a2-3c1d-4f0e-9a51-0c6e5a7d1001")]
     public sealed class PrintSettingsComponent : Component
     {
-        public PrintSettingsComponent() : base(Io.Name("Print Settings", "Bead width, layer height and speed for all slicer components. The bead width drives every generated dimension: wall spacing, infill spacing, smallest radius.", Io.Slicer, Group.Start)) { }
+        public PrintSettingsComponent() : base(Io.Name("Print Settings", "Bead width, layer height and speed for all slicer components. The bead width drives every generated dimension: wall spacing, infill spacing, smallest radius.", Io.Slicer, Group.Settings)) { }
         public PrintSettingsComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerSettingsIcon");
 
@@ -197,6 +201,7 @@ namespace LARGERslicer.GH2
             inputs.AddNumber("Min Speed", "Vmin", "Lowest speed when speed compensates the layer height, in mm/s.").Set(5.0);
             inputs.AddNumber("Max Speed", "Vmax", "Highest speed and travel speed, in mm/s.").Set(200.0);
             inputs.AddGeneric("Machine", "M", "Optional Machine Profile (from the Machine Profile component): how your printer wants the extrusion values. Wins over the Machine Profile number. Empty = the Machine Profile number.", Access.Item, Requirement.MayBeMissing);
+            inputs.AddInteger("Installed Nozzle", "IN", "The nozzle that is installed on the machine now, as a tool in a tool changer. It does not change bead width or layer height (the Nozzle Preset does); it warns when the bead does not suit it, Path Check reports beads it cannot lay, and solid fills lay no bead narrower than it where they close gaps.").Set(0).Choices(Nozzles.InstalledNames);
         }
 
         protected override void AddOutputs(OutputAdder outputs)
@@ -231,12 +236,19 @@ namespace LARGERslicer.GH2
             s.MaxSpeed = Math.Max(s.MaxSpeed, s.Speed);
             s.MinSpeed = Math.Min(Math.Max(1, s.MinSpeed), s.Speed);
             int nozzle; access.GetItem(8, out nozzle);
+            int installed = 0; if (Parameters.InputCount > 17) access.GetItem(17, out installed);
             if (nozzle > 0)
             {
                 string applied = Nozzles.Apply(s, nozzle); if (applied != null) access.AddRemark("Nozzle", applied);
                 w = s.BeadWidth; h = s.LayerHeight;
-                foreach (var note in Nozzles.Check(s.Nozzle, s.NozzleShape, w, h)) access.AddWarning("Nozzle", note);
             }
+            if (installed > 0)
+            {
+                string note = Nozzles.Install(s, installed);
+                if (note != null) { if (note.StartsWith("The Nozzle Preset")) access.AddWarning("Installed nozzle", note); else access.AddRemark("Installed nozzle", note); }
+            }
+            if (nozzle > 0 || installed > 0)
+                foreach (var note in Nozzles.Check(s.Nozzle, s.NozzleShape, w, h)) access.AddWarning("Nozzle", note);
             double ratio = h / w;
             if (ratio > 0.6) access.AddWarning("Layer too high", $"The layer height is {ratio * 100:0} % of the bead width. Stay below half the bead width or the beads bond poorly.");
             access.SetItem(0, s);
@@ -657,6 +669,7 @@ namespace LARGERslicer.GH2
             Io.Label(this, r.Ok ? "OK" : "Check!");
             // too short layers and an extruder over its limit: the path can be printed, but say it
             foreach (var l in r.Report.Where(l => l.StartsWith("LAYER TIME") || l.StartsWith("VOLUME RATE"))) access.AddWarning(l.StartsWith("LAYER TIME") ? "Layer time" : "Volume rate", l);
+            foreach (var l in Nozzles.CheckPath(tp)) { access.AddWarning("Nozzle", l); r.Report.Add(l); }
             access.SetItem(0, r.Ok);
             access.SetTwig(1, r.Report.ToArray(), null, null);
             access.SetTwig(2, r.Crossings.Concat(r.DoubleAt).ToArray(), null, null);
@@ -727,7 +740,7 @@ namespace LARGERslicer.GH2
     [IoId("b1f0a6a2-3c1d-4f0e-9a51-0c6e5a7d1009")]
     public sealed class ExtrusionSpeedComponent : Component
     {
-        public ExtrusionSpeedComponent() : base(Io.Name("Extrusion and Speed", "The values for the machine: one plane, one extrusion amount and one speed per path point. The speed is constant and never 0.", Io.Slicer, Group.Check)) { }
+        public ExtrusionSpeedComponent() : base(Io.Name("Extrusion and Speed", "The values for the machine: one plane, one extrusion amount and one speed per path point. The speed is constant and never 0.", Io.Slicer, Group.Output)) { }
         public ExtrusionSpeedComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerExtrusionIcon");
 

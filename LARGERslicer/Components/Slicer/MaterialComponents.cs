@@ -19,7 +19,7 @@ namespace LARGERslicer.Components.Slicer
                   "Start values for a pellet material: temperatures of the feed zone, the three heat zones, the nozzle and the bed, drying and density. The built-in materials use the start values of the Weber DXR quick guide; the densities are typical values. Add your own material as a .material text file in Documents/LARGER/Materials, or fill in the inputs and press Save. Wire Density into the Density input of Print Settings, so file names and reports show the right weight.") { }
 
         public override Guid ComponentGuid => new Guid("431883EB-2D9A-4C53-83B0-AC45FA18F251");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerMaterialIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -36,7 +36,9 @@ namespace LARGERslicer.Components.Slicer
             p.AddNumberParameter("Density", "D", "Optional. Density in g/cm3", GH_ParamAccess.item);
             p.AddNumberParameter("Factor", "Fa", "Optional. The material factor you found with Material Factor, so it is kept with the material", GH_ParamAccess.item);
             p.AddBooleanParameter("Save", "Save", "True = write this material as a .material file into Documents/LARGER/Materials, so it is in the list next time and you can pass it on", GH_ParamAccess.item, false);
+            p.AddGenericParameter("Machine", "Mc", "Optional. The machine (from Machine): its values of this material are taken (lines 'for <machine>: ...' in the material file), and Temperatures says which of them the machine's file sets and which are set on the machine itself", GH_ParamAccess.item);
             for (int i = 1; i <= 10; i++) p[i].Optional = true;
+            p[12].Optional = true;
         }
 
         protected override void CreateAutoInputs(GH_Document doc)
@@ -96,6 +98,7 @@ namespace LARGERslicer.Components.Slicer
             }
             if (da.GetData(10, ref factor) && factor > 0) { m.Factor = factor; own = true; }
             da.GetData(11, ref save);
+            MachineDefinition machine = Params.Input.Count > 12 ? SlicerIO.Get<MachineDefinition>(da, 12) : null;
             if (own) m.Source = "made here";
             if (own && string.IsNullOrWhiteSpace(name)) AddRuntimeMessage(GH_RuntimeMessageLevel.Remark, "Give your material a Name, so its file and its entry in the list are not called " + m.Name + ".");
             if (save)
@@ -109,6 +112,9 @@ namespace LARGERslicer.Components.Slicer
                 }
             }
 
+            // the values of this material on the machine connected (lines "for <machine>: ..." of the material)
+            var forMachine = new List<string>();
+            if (machine != null) m = m.On(machine.Title, forMachine);
             Message = m.Name;
             var text = new List<string>
             {
@@ -119,6 +125,9 @@ namespace LARGERslicer.Components.Slicer
                 $"Nozzle: {m.Nozzle} °C",
                 $"Bed: {m.Bed} °C",
             };
+            if (forMachine.Count > 0) text.Add("On " + machine.Title + ": " + string.Join(", ", forMachine) + ".");
+            if (machine != null) text.AddRange(TemperatureControl.Report(machine, m));
+            else text.Add(TemperatureControl.Weber);
             da.SetData(0, new GH_ObjectWrapper(m));
             da.SetDataList(1, text);
             da.SetDataList(2, new[] { m.FeedZone, m.Zone1.Mid, m.Zone2.Mid, m.Zone3.Mid, m.Nozzle.Mid });
@@ -148,7 +157,7 @@ namespace LARGERslicer.Components.Slicer
                   "Finds the material factor from a test print. Print a test with your current factor, measure the bead width at a few places and enter the values: new factor = target width / measured width x current factor (the mean of all measurements). A single-wall test (the Weber Calibration part with one wall, spiral mode) gives the bead width as the wall thickness: enter it under Wall Thickness. Use the new factor as Factor in Machine Profile, or as Extrusion Factor on the Machine component when you write with Machine G-code (that one follows the machine), or as P1 on the Weber DXR; then print the test again.") { }
 
         public override Guid ComponentGuid => new Guid("BB0586D8-7FFE-47B3-8BD7-27C3E84D353A");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerMaterialFactorIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -199,7 +208,7 @@ namespace LARGERslicer.Components.Slicer
                   "Reads G-code from Cura, Simplify3D, PrusaSlicer, AiSync / Ai Build or a Grasshopper script, or a Weber .dxr file, and checks it with the same Path Check as our own paths: starts and stops of the extrusion, travel moves, retractions, feedrate changes and F0, extrusion into the bed, beads that hang in the air, crossings, time and weight. The Toolpath output goes on to Path Check, Robot Program or the DXR components.") { }
 
         public override Guid ComponentGuid => new Guid("A7460FF2-051E-4F89-9639-B704E6616F10");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerImportGCodeIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

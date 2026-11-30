@@ -89,7 +89,7 @@ namespace LARGERslicer.Components.Slicer
                   "How high a part has to become, over its plan (x, y): from the utilisation of a structural analysis (stress / allowed stress at points), from points with wanted heights or factors, from a profile along a line, from a guide surface, or from the file of an earlier step. Goes into Reshape Path, Reshape Code and Compare Variants.") { }
 
         public override Guid ComponentGuid => new Guid("4586B16B-8C6C-4027-845B-A8084DB491FB");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerShapeFieldIcon.png", this);
 
         internal static readonly string[] Modes = { "Factors at points", "Heights at points (mm)", "Utilisation at points", "Factors along a line", "Heights along a line (mm)", "Guide surface (heights)", "File of an earlier step" };
@@ -224,7 +224,7 @@ namespace LARGERslicer.Components.Slicer
                   "Gives a finished toolpath another shape: more print height where the Shape Field asks for it, less elsewhere, with the same number of layers (they fan out). The plan of the path stays: seam, infill and the one continuous line are kept. Skirt, way in and flat layers are not touched, the way out starts at the new end. The extrusion is worked out again from the new distance to the lap below. Several variants (fanned laps with a square or a vertical tool, wider beads, extra passes, cut laps) for printing and testing against each other. Put it after Start and End, before the output to the machine.") { }
 
         public override Guid ComponentGuid => new Guid("4374A994-B7CE-45DC-915D-77BFCE8828CD");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerReshapeIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -337,7 +337,8 @@ namespace LARGERslicer.Components.Slicer
                   "Reshapes one toolpath in several ways and with several Shape Fields (for example linear and stress based, or several exponents) and puts the results into one table: material, heights, layer heights, bead widths, tilt and turning of the tool, slope, flow, time, travel moves, head clearance. Each result comes out as a toolpath, so it can be printed and tested against the others.") { }
 
         public override Guid ComponentGuid => new Guid("F65F6B58-4571-4164-A05D-8333A874CB07");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override string SubCategory => "Research";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerCompareIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -423,7 +424,7 @@ namespace LARGERslicer.Components.Slicer
                   "Reshapes a finished file: G-code (Marlin, Cura, PrusaSlicer, our own) or a Weber .dxr. Only the numbers that change are written into their lines (Z, E, tool angles A B C for the robot, F where the flow is limited); start code, end code, skirt, comments and every other line stay byte for byte. The extrusion is worked out again from the new distance to the lap below and keeps the calibration of the file. Files that are not understood are refused.") { }
 
         public override Guid ComponentGuid => new Guid("A6160EFF-EFCC-421A-AFD8-CD4E7DC4C322");
-        public override GH_Exposure Exposure => GH_Exposure.senary;
+        public override GH_Exposure Exposure => GH_Exposure.septenary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerReshapeCodeIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -515,7 +516,7 @@ namespace LARGERslicer.Components.Slicer
                   "Checks a path along its real tool axis (tilted or vertical): bead heights above the lap below, sideways steps, extrusion against the measured gaps, how far the tool is tilted and how fast it turns (degrees per mm and per second at the print speed), how steeply the path runs against the tool, what the head reaches into, and the material flow. Reach and axis limits of the robot are the job of Robot Program.") { }
 
         public override Guid ComponentGuid => new Guid("BB5F14B0-41BC-4A0D-8025-42822CD98309");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.senary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerMultiAxisIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

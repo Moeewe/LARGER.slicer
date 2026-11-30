@@ -62,6 +62,8 @@ namespace LARGERslicer.Toolpaths
     ///   density = 1.27              (g/cm3)
     ///   factor = 1.0                (optional: material factor found with Material Factor; 0 = not known)
     ///   note = any text
+    ///   for Ginger One: nozzle = 200-210   (optional: a value for one extruder or machine; the name is
+    ///                                      found in the machine's title, e.g. "Ginger One" or "DXR")
     ///
     /// Lines that begin with # are comments.
     /// </summary>
@@ -84,6 +86,37 @@ namespace LARGERslicer.Toolpaths
         public string Note = "";
         /// <summary>Where the material comes from: "built in" or the path of its file.</summary>
         public string Source = "built in";
+        /// <summary>Values for one extruder or machine ("for Ginger One: nozzle = 200-210"): machine name, key, value.</summary>
+        public List<string[]> ForMachine = new List<string[]>();
+
+        /// <summary>The temperature keys a "for" line may set.</summary>
+        public static readonly string[] MachineKeys = { "feed zone", "zone 1", "zone 2", "zone 3", "nozzle", "bed", "factor" };
+
+        /// <summary>The material as it is set on one machine: its "for" lines whose name is in the machine's title replace the general values.</summary>
+        public MaterialDefinition On(string machineTitle, List<string> applied = null)
+        {
+            var m = Duplicate();
+            m.ForMachine = new List<string[]>(ForMachine);
+            if (string.IsNullOrWhiteSpace(machineTitle)) return m;
+            foreach (var f in ForMachine)
+            {
+                if (machineTitle.IndexOf(f[0], StringComparison.OrdinalIgnoreCase) < 0) continue;
+                var one = Parse(new[] { "name = x", f[1] + " = " + f[2] }, out _);
+                if (one == null) continue;
+                switch (f[1])
+                {
+                    case "feed zone": m.FeedZone = one.FeedZone; break;
+                    case "zone 1": m.Zone1 = one.Zone1; break;
+                    case "zone 2": m.Zone2 = one.Zone2; break;
+                    case "zone 3": m.Zone3 = one.Zone3; break;
+                    case "nozzle": m.Nozzle = one.Nozzle; break;
+                    case "bed": m.Bed = one.Bed; break;
+                    case "factor": m.Factor = one.Factor; break;
+                }
+                applied?.Add(f[1] + " " + f[2] + " (for " + f[0] + ")");
+            }
+            return m;
+        }
 
         public MaterialDefinition Duplicate() => (MaterialDefinition)MemberwiseClone();
 
@@ -174,6 +207,7 @@ namespace LARGERslicer.Toolpaths
             t.Add("density = " + N(Density));
             if (Factor > 0) t.Add("factor = " + N(Factor));
             if (!string.IsNullOrWhiteSpace(Note)) t.Add("note = " + Note.Replace("\r", " ").Replace("\n", " "));
+            foreach (var f in ForMachine) t.Add("for " + f[0] + ": " + f[1] + " = " + f[2]);
             return t;
         }
 
@@ -199,6 +233,17 @@ namespace LARGERslicer.Toolpaths
                 n++;
                 string t = (raw ?? "").Trim();
                 if (t.Length == 0 || t.StartsWith("#")) continue;
+                if (t.StartsWith("for ", StringComparison.OrdinalIgnoreCase))
+                {
+                    // for <extruder or machine>: key = value
+                    int colon = t.IndexOf(':'), eq2 = t.IndexOf('=');
+                    if (colon < 5 || eq2 < colon) { error = Inv.F($"line {n}: write a value for one machine like: for Ginger One: nozzle = 200-210."); return null; }
+                    string machine = t.Substring(4, colon - 4).Trim(), key = t.Substring(colon + 1, eq2 - colon - 1).Trim().ToLowerInvariant(), val = t.Substring(eq2 + 1).Trim();
+                    if (machine.Length == 0 || Array.IndexOf(MachineKeys, key) < 0) { error = Inv.F($"line {n}: for a machine only {string.Join(", ", MachineKeys)} can be given."); return null; }
+                    if (Parse(new[] { "name = x", key + " = " + val }, out string e1) == null) { error = Inv.F($"line {n}: ") + e1; return null; }
+                    m.ForMachine.Add(new[] { machine, key, val });
+                    continue;
+                }
                 int eq = t.IndexOf('=');
                 if (eq < 0) { error = Inv.F($"line {n}: expected 'key = value'."); return null; }
                 string k = t.Substring(0, eq).Trim().ToLowerInvariant(), v = t.Substring(eq + 1).Trim();
@@ -251,6 +296,37 @@ namespace LARGERslicer.Toolpaths
             File.WriteAllLines(path, ToText());
             return path;
         }
+    }
+
+    /// <summary>
+    /// Which temperatures a machine's file sets and which are set on the machine itself. Many pellet machines
+    /// take the temperatures of the screw zones only from their own control panel; the file may set only the
+    /// nozzle or the bed, or nothing. Read from the machine's start, layer and end code: M104 / M109 or {nozzle}
+    /// (nozzle), M140 / M190, {bed} or a BED_TEMPERATURE parameter of a start macro (bed).
+    /// </summary>
+    public static class TemperatureControl
+    {
+        public static List<string> Report(MachineDefinition machine, MaterialDefinition m)
+        {
+            var lines = new List<string>();
+            if (machine == null || m == null) return lines;
+            var code = machine.Start.Concat(machine.Layer).Concat(machine.End).Select(c => (c ?? "").ToUpperInvariant()).ToList();
+            Func<string, bool> has = w => code.Any(c => c.Contains(w.ToUpperInvariant()));
+            bool nozzle = has("M104") || has("M109") || has("{NOZZLE}") || has("EXTRUDER_TEMP");
+            bool bed = has("M140") || has("M190") || has("{BED}") || has("BED_TEMP");
+            bool zones = code.Any(c => (c.StartsWith("M104") || c.StartsWith("M109")) && c.Contains(" T1"));
+            var byFile = new List<string>(); var byHand = new List<string>();
+            (nozzle ? byFile : byHand).Add(Inv.F($"nozzle {m.Nozzle} °C"));
+            (bed ? byFile : byHand).Add(Inv.F($"bed {m.Bed} °C"));
+            (zones ? byFile : byHand).Add(Inv.F($"feed zone {m.FeedZone:0.#} °C, zones {m.Zone1} / {m.Zone2} / {m.Zone3} °C"));
+            lines.Add(machine.Title + ": the file sets " + (byFile.Count > 0 ? string.Join(", ", byFile) : "no temperature") + ".");
+            if (byHand.Count > 0) lines.Add("Set on the machine itself (its control panel): " + string.Join("; ", byHand) + ".");
+            if (bed && !has("{BED}") && !has("BED_TEMP")) lines.Add("The bed temperature in the code is fixed; write {bed} there to take it from the machine's Bed Temperature.");
+            return lines;
+        }
+
+        /// <summary>For the Weber DXR (robot): the DXR file gets the temperatures of Machine Settings (bed, nozzle) and Machine Settings Extended (bed zones, extruder zones).</summary>
+        public const string Weber = "Weber DXR (robot): Machine Settings writes bed and nozzle into the DXR file, Machine Settings Extended also the bed zones and the zones of the extruder; wire the zone values of the material into them.";
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ namespace LARGERslicer.GH2
     [IoId("d420268d-285e-426a-b58c-fd4b84193384")]
     public sealed class LayersToCurvesComponent : Component
     {
-        public LayersToCurvesComponent() : base(Io.Name("Layers to Curves", "Opens layers up as plain curves, one branch per layer. Use it to try your own pattern in a script or with standard Grasshopper components, then turn the result back into layers with Curves to Layers.", Io.Slicer, Group.Curves)) { }
+        public LayersToCurvesComponent() : base(Io.Name("Layers to Curves", "Opens layers up as plain curves, one branch per layer. Use it to try your own pattern in a script or with standard Grasshopper components, then turn the result back into layers with Curves to Layers.", Io.Curves, 2)) { }
         public LayersToCurvesComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerOpenIcon");
 
@@ -55,7 +55,7 @@ namespace LARGERslicer.GH2
     [IoId("dab8661a-b79a-4501-abb8-babfa2a4c559")]
     public sealed class CurvesToLayersComponent : Component
     {
-        public CurvesToLayersComponent() : base(Io.Name("Curves to Layers", "Turns your own curves into layers, one branch per layer. Everything after it (Continuous Path, Round Corners, Extrusion ...) then works on your pattern. Closed curves are printed as loops, open curves back and forth.", Io.Slicer, Group.Curves)) { }
+        public CurvesToLayersComponent() : base(Io.Name("Curves to Layers", "Turns your own curves into layers, one branch per layer. Everything after it (Continuous Path, Round Corners, Extrusion ...) then works on your pattern. Closed curves are printed as loops, open curves back and forth.", Io.Curves, 2)) { }
         public CurvesToLayersComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerCurvesToLayersIcon");
 

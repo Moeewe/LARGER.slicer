@@ -340,7 +340,11 @@ namespace LARGERslicer.Toolpaths
                 Func<Tuple<double, Point3d, Point3d>, double> rank = t =>
                     t.Item1 + (CornerNear(P, ArcAt(P, t.Item2), footClear) || CornerNear(C, ArcAt(C, t.Item3), footClear) ? 1e7 : 0);
                 bool joined = false;
-                foreach (var cand in cands.Select(t => Tuple.Create(rank(t), t)).OrderBy(t => t.Item1).Select(t => t.Item2).Take(40))
+                // first pass: bridges that keep one bead spacing from every other line (a bridge laid along a rib leg would
+                // lie half on it); second pass, only if none fits: any bridge that crosses nothing, as before
+                var ranked = cands.Select(t => Tuple.Create(rank(t), t)).OrderBy(t => t.Item1).Select(t => t.Item2).ToList();
+                for (int pass = 0; pass < 2 && !joined; pass++)
+                foreach (var cand in ranked.Take(pass == 0 ? 240 : 40))
                 {
                     double sp = ArcAt(P, cand.Item2), sq = ArcAt(C, cand.Item3);
                     double hs = 0.5 * spacing;
@@ -374,6 +378,46 @@ namespace LARGERslicer.Toolpaths
                     foreach (var ol in open) for (int i = 0; i + 1 < ol.P.Count && clear; i++)
                         if (SegmentsCross(A1, A2, To2(plane, ol.P[i]), To2(plane, ol.P[i + 1])) || SegmentsCross(B1, B2, To2(plane, ol.P[i]), To2(plane, ol.P[i + 1]))) clear = false;
                     if (!clear) continue;
+                    if (pass == 0)
+                    {
+                        // the inner part of each bridge line (more than one bead spacing from its ends) keeps 0.9 bead
+                        // spacing from every contour; the ends meet the contours they join
+                        Point2d a0 = To2(plane, pa), a1 = To2(plane, qa), b0 = To2(plane, qb), b1 = To2(plane, pb);
+                        bool roomy = true;
+                        foreach (var (u0, u1) in new[] { (a0, a1), (b0, b1) })
+                        {
+                            double len = u0.DistanceTo(u1);
+                            for (double t = spacing; t < len - spacing && roomy; t += 0.5 * spacing)
+                            {
+                                var q = lerp(u0, u1, t / len);
+                                for (int k = 0; k < polys.Count && roomy; k++)
+                                {
+                                    var poly = polys[k];
+                                    for (int i = 0; i < poly.Count && roomy; i++)
+                                    {
+                                        Point2d u = poly[i], v = poly[(i + 1) % poly.Count];
+                                        double dx = v.X - u.X, dy = v.Y - u.Y, L2 = dx * dx + dy * dy;
+                                        double tt = L2 < 1e-18 ? 0 : Math.Max(0, Math.Min(1, ((q.X - u.X) * dx + (q.Y - u.Y) * dy) / L2));
+                                        double ex = u.X + tt * dx - q.X, ey = u.Y + tt * dy - q.Y;
+                                        if (ex * ex + ey * ey < 0.81 * spacing * spacing) roomy = false;
+                                    }
+                                }
+                            }
+                        }
+                        // and the two lines of the bridge stay one bead spacing apart (they converge where one end sits on a corner)
+                        {
+                            double la = a0.DistanceTo(a1);
+                            for (double t = spacing; t < la - spacing && roomy; t += 0.5 * spacing)
+                            {
+                                var q = lerp(a0, a1, t / la);
+                                double dx = b1.X - b0.X, dy = b1.Y - b0.Y, L2 = dx * dx + dy * dy;
+                                double tt = L2 < 1e-18 ? 0 : Math.Max(0, Math.Min(1, ((q.X - b0.X) * dx + (q.Y - b0.Y) * dy) / L2));
+                                double ex = b0.X + tt * dx - q.X, ey = b0.Y + tt * dy - q.Y;
+                                if (ex * ex + ey * ey < 0.81 * spacing * spacing) roomy = false;
+                            }
+                        }
+                        if (!roomy) continue;
+                    }
 
                     // outer loop from pb round to pa, bridge in, inner loop round, bridge back to pb
                     var pts = new List<Point3d>();
@@ -408,6 +452,29 @@ namespace LARGERslicer.Toolpaths
             var result = new List<Loop>(loops);
             result.AddRange(open);
             return result;
+        }
+
+        /// <summary>
+        /// Joins closed contours that lie inside one another (the walls of one opening) into one closed line
+        /// by the same bridges Continuous Path makes (two lines one bead spacing apart). Used by infills that take
+        /// the innermost wall of an opening into their line: the opening's other walls come along instead of
+        /// being left alone (a travel move on every layer). below / bridges: where the bridges of the layer below
+        /// stood and where they stand now, so they stack. Returns null when they could not be joined.
+        /// </summary>
+        /// <summary>Join the walls of layers with spliced infill by bridges as well (see BuildCore). Kept switchable for the path tests.</summary>
+        internal static bool BridgeSplicedLayers = true;
+
+        internal static Polyline JoinNested(List<Polyline> contours, Plane plane, double spacing, List<Point3d> below, List<Point3d> bridges)
+        {
+            var list = contours.Select(c => { var pts = new List<Point3d>(c); if (pts.Count > 1 && pts[0].DistanceTo(pts[pts.Count - 1]) < 1e-9) pts.RemoveAt(pts.Count - 1); return new Loop(pts, true); }).ToList();
+            int made = 0, notMade = 0;
+            var here = new List<Point3d>();
+            var all = Bridge(list, plane, spacing, below, here, ref made, ref notMade, 0.5 * spacing);
+            if (all.Count != 1) { here.Clear(); made = 0; notMade = 0; all = Bridge(list, plane, spacing, below, here, ref made, ref notMade, 1.8 * spacing); }
+            if (all.Count != 1) return null;
+            bridges?.AddRange(here);
+            var pl = new Polyline(all[0].P); pl.Add(pl[0]);
+            return pl;
         }
 
         // ------------------------------------------------------------------ build
@@ -477,7 +544,11 @@ namespace LARGERslicer.Toolpaths
                 bool spliced = layer.Reference != null && layer.Reference.Count > 0;
                 // the plain outer wall, before ribs or bridges are joined to it: the seam corners are on it
                 if (outers != null && !fill) outers[li] = OuterWall(spliced ? PlainWalls(layer.Reference, minSpacing) : list, layer.Plane);
-                if (bridge && !fill && !spliced && list.Count(l => l.Closed) >= 2 && list.All(l => l.Role == PathRole.Wall))
+                // With infill spliced into the innermost wall (wave, cells, chambers, ribs) the walls are joined by bridges too:
+                // otherwise every wall is reached by a step at the seam, and on parts whose walls shrink or grow from layer
+                // to layer (a dome, a vase) these steps came to lie across each other (crossings found by the path tests)
+                int beforeBridges = list.Count;
+                if (bridge && !fill && (!spliced || BridgeSplicedLayers) && list.Count(l => l.Closed) >= 2 && list.All(l => l.Role == PathRole.Wall))
                 {
                     // Two walls one bead apart are joined by a short turn only where that makes the whole
                     // layer one line; otherwise the layer keeps several lines and their seams move from
@@ -493,7 +564,8 @@ namespace LARGERslicer.Toolpaths
                     bridgesBelow = here;
                 }
                 else bridgesBelow = null;
-                plain[li] = list.Count == 1 && list[0].Closed && list[0].Role == PathRole.Wall && !hasInfill;
+                // walls bridged to a wall with infill spliced into it stay a layer with infill (printed flat, never in a spiral)
+                plain[li] = list.Count == 1 && list[0].Closed && list[0].Role == PathRole.Wall && !hasInfill && !(spliced && beforeBridges > 1);
                 if (hasInfill) infillLayers++;
                 loops.Add(list);
             }
@@ -533,6 +605,7 @@ namespace LARGERslicer.Toolpaths
                          (corners.Hits < corners.Eligible ? " (on the others it stays above the seam below)" : "") +
                          Inv.F($"; from layer to layer it moves at most {corners.MaxStep:0.0} mm sideways (allowed {0.5 * w:0.0} mm)."));
             TagInfill(tp, layers);
+            NarrowBeads(tp, layers, settings.BeadSpacing);
             if (warp == null) return tp;
             var real = ToReal(tp, warp);
             if (warp.UseBeadLaw)
@@ -795,6 +868,28 @@ namespace LARGERslicer.Toolpaths
                 real.Add(p, n, warp.BeadHeight(flat.Points[i], flat.Heights[i], flat.Settings), flat.Widths[i], flat.Flows[i], flat.Roles[i], flat.Layers[i]);
             }
             return real;
+        }
+
+        /// <summary>
+        /// Gives the points of a fill line that runs into a gap the narrower bead GapFill chose there:
+        /// each printed point of a layer takes the width of the nearest narrow sample of that layer when
+        /// it lies within a third of a bead spacing of it.
+        /// </summary>
+        private static void NarrowBeads(Toolpath tp, List<SliceLayer> layers, double spacing)
+        {
+            double reach = spacing / 3.0;
+            foreach (var layer in layers)
+            {
+                if (layer.NarrowAt == null || layer.NarrowAt.Count == 0) continue;
+                var cloud = new PointCloud(layer.NarrowAt);
+                for (int i = 0; i < tp.Count; i++)
+                {
+                    if (tp.Layers[i] != layer.Index || tp.Roles[i] == PathRole.Travel || tp.Roles[i] == PathRole.Skirt) continue;
+                    int k = cloud.ClosestPoint(tp.Points[i]);
+                    if (k < 0 || tp.Points[i].DistanceTo(layer.NarrowAt[k]) > reach) continue;
+                    tp.Widths[i] = Math.Min(tp.Widths[i], layer.NarrowWidth[k]);
+                }
+            }
         }
 
         /// <summary>
@@ -2049,6 +2144,9 @@ namespace LARGERslicer.Toolpaths
             int firstLayer = int.MaxValue;
             for (int i = 0; i < tp.Count; i++) if (tp.Flows[i] > 0 && tp.Layers[i] < firstLayer) firstLayer = tp.Layers[i];
             double nominalRate = PrintSettings.BeadArea(st.BeadWidth, st.LayerHeight) * st.Speed; // mm3/min
+            // the exit: everything after the last extruding move (sideways off the part, lift)
+            int lastBead = -1;
+            for (int i = tp.Count - 1; i > 0; i--) if (tp.Flows[i] * st.Flow > 0) { lastBead = i; break; }
 
             for (int i = 0; i < tp.Count; i++)
             {
@@ -2072,6 +2170,10 @@ namespace LARGERslicer.Toolpaths
                     // is seen before the nozzle hits
                     double down = tp.Points[i - 1].Z - tp.Points[i].Z;
                     double travel = down > 0.5 * len ? st.Speed : st.MaxSpeed;
+                    // the exit runs at print speed: right after the last bead the nozzle is still beside the
+                    // part and the bead still soft; at travel speed (200 mm/s) it tore away much too fast
+                    // on the Weber DXR (30.11.2026)
+                    if (lastBead > 0 && i > lastBead) travel = Math.Min(travel, st.Speed);
                     r.Extrusion.Add(0);
                     r.Speed.Add(travel);
                     r.Minutes += len / travel;

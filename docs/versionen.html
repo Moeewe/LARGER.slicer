@@ -325,7 +325,18 @@ body{margin:0}
   <div class="lhead"><span class="no num">03</span><h2>Was sich geändert hat</h2><p class="lead">Kurz und auf Deutsch. Die vollständige Liste steht im <a href="https://github.com/Moeewe/LARGER.slicer/blob/main/LARGERslicer/CHANGELOG.md">Changelog</a> (Englisch).</p></div>
 
   <article class="rel now">
-    <div><div class="v num">2.0.5</div><div class="d">26.11.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><div class="v num">2.0.6</div><div class="d">30.11.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><h3>Gelernt an den Maschinen: Weber-Dateien, Zünd-Fräser, Deutsch und Englisch</h3><ul>
+      <li><b>Weber DXR:</b> Die Steuerung lädt jetzt jede Datei: Namen höchstens 45 Zeichen ohne Leerzeichen, Umlaute und zweiten Punkt, Windows-Zeilenenden, reines ASCII. DXR File Health Check meldet alles, was die Steuerung ablehnt. Die Abfahrt nach der letzten Bahn läuft mit Druckgeschwindigkeit statt mit 200 mm/s.</li>
+      <li><b>Zünd G3:</b> Werkzeugmagazin mit der Belegung vom 30.11.; ein Fräser reicht so tief wie seine Schneide (der 6er 22 mm); Zustellung pro Fräser; Meldungen, die sagen, was zu tun ist, und am Baustein den Grund eines STOPP. Drei Plattenregeln für Studierende.</li>
+      <li><b>Deutsch und Englisch:</b> Namen, Eingänge und Einstellungen auf dem Canvas in der Sprache von Rhino; die Fräsmeldungen ebenso.</li>
+      <li><b>Slicer:</b> Lücken in Volllagen mit schmalerer Bahn gefüllt (bis zur Düse); die eingebaute Düse in Print Settings; Materialien mit Werten pro Maschine; Slicer-Reiter neu sortiert, fehlende Icons; Animations-Regler in allen Quick-Start-Beispielen.</li>
+      <li><b>DXR Viewer:</b> eigenes Programm für Mac und Windows zum Ansehen von .dxr-Dateien, mit Vorschau im Finder (Release dxr-viewer-1.0).</li>
+    </ul></div>
+  </article>
+
+  <article class="rel">
+    <div><div class="v num">2.0.5</div><div class="d">26.11.2026</div></div>
     <div><h3>Print Tuning, sicherere UR-Programme, aufgeräumte Leiste</h3><ul>
       <li><b>Print Tuning:</b> neuer Baustein zwischen Print Settings und dem Slicer: eigene Geschwindigkeit für Wand, Infill, Boden, Skirt und Stützen, Coasting, Prime und Travel Lift. Machine G-code, DXR und KUKA folgen ihm.</li>
       <li><b>UR sicherer:</b> Der Werkzeugpunkt eines eigenen Werkzeugs (oder des AE20) zeigt jetzt richtig aus dem Werkzeug heraus. Upload to robot schickt nur ein Programm, das OK ist (das alte UR Program schickt nur noch einmal, wenn Upload auf True springt). Die Anfahrt nimmt die Gelenkwinkel der Simulation. Neu geprüft: Handgelenk-Singularität und Gelenkgeschwindigkeit; der Report sagt, was beim UR nicht geprüft wird (Kollisionen, externe Achsen, Work Base).</li>

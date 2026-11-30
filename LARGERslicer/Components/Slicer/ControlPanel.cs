@@ -108,7 +108,7 @@ namespace LARGERslicer.Components.Slicer
         private static readonly Dictionary<string, string[]> Essential = new Dictionary<string, string[]>
         {
             { "Machine Profile", new[] { "Machine" } },
-            { "Print Settings", new[] { "Nozzle", "Bead Width", "Layer Height", "Speed", "Flow" } },
+            { "Print Settings", new[] { "Nozzle", "Installed Nozzle", "Bead Width", "Layer Height", "Speed", "Flow" } },
             { "Easy Slicer", new[] { "Bead Width", "Layer Height", "Speed", "Walls", "Bottom Layers", "Spiral", "Brim" } },
             { "Slice", new[] { "Angle", "Guide Mode" } },
             { "Walls", new[] { "Walls" } },

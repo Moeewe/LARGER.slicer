@@ -575,7 +575,7 @@ namespace LARGERslicer.Toolpaths
             {
                 var src = layers[li];
                 if (!changed[li]) { result.Add(src); continue; }
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, EntryHints = src.EntryHints };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth, EntryHints = src.EntryHints };
                 dst.Reference = src.Reference ?? src.Contours.Select(c => new Polyline(c)).ToList();
                 if (src.Rings != null) dst.Rings = new List<int>();
                 if (src.ContourRoles != null) dst.ContourRoles = new List<PathRole>();
@@ -634,7 +634,7 @@ namespace LARGERslicer.Toolpaths
 
         private static SliceLayer OnlyContours(SliceLayer src, List<int> which)
         {
-            var d = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, Reference = src.Reference, EntryHints = src.EntryHints };
+            var d = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth, Reference = src.Reference, EntryHints = src.EntryHints };
             foreach (int c in which) d.Contours.Add(src.Contours[c]);
             if (src.Rings != null) d.Rings = which.Select(c => c < src.Rings.Count ? src.Rings[c] : 0).ToList();
             if (src.ContourRoles != null) d.ContourRoles = which.Select(c => c < src.ContourRoles.Count ? src.ContourRoles[c] : PathRole.Wall).ToList();
@@ -754,7 +754,7 @@ namespace LARGERslicer.Toolpaths
                 if (line == null) { noHost[li] = 1; return; }
                 counts[li] = joined;
 
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth };
                 dst.Reference = src.Reference ?? src.Contours.Select(c => new Polyline(c)).ToList();
                 dst.EntryHints = src.EntryHints;
                 // hole walls that are now part of the line are not printed a second time
@@ -1195,6 +1195,14 @@ namespace LARGERslicer.Toolpaths
             double depth, Point3d? origin, List<string> log, out int waveCount, bool meet = true)
             => PerBody(layers, log, out waveCount, (List<SliceLayer> part, List<string> l, out int n) => WavesOfBody(part, settings, shape, wavelength, depth, origin, l, out n, meet));
 
+        private sealed class WaveTry
+        {
+            public List<List<Point2d>> Holes = new List<List<Point2d>>(); public List<int> HoleIndex = new List<int>(), Absorbed = new List<int>();
+            public Dictionary<int, List<int>> JoinedMembers = new Dictionary<int, List<int>>(); public List<Point3d> BridgesNow = new List<Point3d>();
+            public List<Point2d> Wave; public int N; public double UsedDepth; public Point2d Anchor;
+            public List<Point2d> Line; public int Joined; public List<Point2d> JointsNow = new List<Point2d>(); public HashSet<int> Skip = new HashSet<int>();
+        }
+
         private static List<SliceLayer> WavesOfBody(List<SliceLayer> layers, PrintSettings settings, int shape, double wavelength,
             double depth, Point3d? origin, List<string> log, out int waveCount, bool meet)
         {
@@ -1209,6 +1217,7 @@ namespace LARGERslicer.Toolpaths
             double prevDepth = 0; int prevCount = 0; Point3d prevAnchor = Point3d.Unset;
             Polyline prevLine = null; // the wave line of the layer below (3D), for tilted layers
             var waveMemory = new List<Point3d>();
+            List<Point3d> holeBridges = null; // where the bridges between the walls of an opening stood on the layer below
             foreach (int li in Enumerable.Range(0, layers.Count).OrderBy(i => layers[i].Index))
             {
                 Cancel.Check();
@@ -1231,39 +1240,79 @@ namespace LARGERslicer.Toolpaths
                 // (straight above, not square to the tilted layer: on angled slicing the walls move
                 // sideways from layer to layer and the wave has to move with them, see Above2d)
                 Point2d o2 = prevAnchor.IsValid ? Above2d(src.Plane, prevAnchor) : (o3.IsValid ? Above2d(src.Plane, o3) : new Point2d(1e6, 0));
-                // walls of holes: a dip may run up to them
-                var holes = new List<List<Point2d>>(); var holeIndex = new List<int>(); var absorbed = new List<int>();
-                for (int c = 0; c < src.Contours.Count; c++)
-                {
-                    if (c == host || !Geo.Closed(src.Contours[c]) || src.Contours[c].Count < 4) continue;
-                    var hr = Ring2d(src.Plane, src.Contours[c]);
-                    if (hr.Count > 2 && Inside(hostRing, hr[0])) { holes.Add(hr); holeIndex.Add(c); }
-                }
                 // tilted layer: which way is down, seen in the layer?
                 Vector3d fallLine = -Vector3d.ZAxis - src.Plane.Normal * (-Vector3d.ZAxis * src.Plane.Normal);
                 Vector2d down = new Vector2d(0, 0);
                 if (src.Warp == null && fallLine.Length > 0.05) { fallLine.Unitize(); down = new Vector2d(fallLine * src.Plane.XAxis, fallLine * src.Plane.YAxis); }
                 List<Point2d> lineBelow = null;
                 if ((down.X != 0 || down.Y != 0) && prevLine != null) lineBelow = Ring2d(src.Plane, prevLine);
-                var wave = WaveLoop(hostRing, spacing, w, shape, wavelength, depth, o2, out int n, prevDepth, prevCount, out double usedDepth, out Point2d anchor, meet, holes, down, lineBelow);
+                // walls of holes: a dip may run up to them. With more than one wall an opening has several walls: they
+                // are joined into one line by a bridge first (merge), so the dip that takes the innermost one into the
+                // line brings the others along (no travel move to them). Where that leaves more pieces than the plain
+                // way (the bridge changes where the dips can go), the plain way is kept.
+                Func<bool, WaveTry> attempt = merge =>
+                {
+                    var t = new WaveTry();
+                    for (int c = 0; c < src.Contours.Count; c++)
+                    {
+                        if (c == host || !Geo.Closed(src.Contours[c]) || src.Contours[c].Count < 4) continue;
+                        // only the innermost wall of a hole borders the infill: with more walls the hole's outer walls lie
+                        // beyond it, and a dip that ran up to one of them would lead the line along a wall twice
+                        if (src.Rings != null && c < src.Rings.Count && src.Rings[c] != inner) continue;
+                        var hr = Ring2d(src.Plane, src.Contours[c]);
+                        if (hr.Count <= 2 || !Inside(hostRing, hr[0])) continue;
+                        if (merge && src.Rings != null && inner > 0)
+                        {
+                            var mine = new List<int>();
+                            for (int d = 0; d < src.Contours.Count; d++)
+                                if (d != c && d != host && d < src.Rings.Count && src.Rings[d] < inner && Geo.Closed(src.Contours[d]) && src.Contours[d].Count > 3
+                                    && Inside(hr, Ring2d(src.Plane, src.Contours[d])[0])) mine.Add(d);
+                            if (mine.Count > 0)
+                            {
+                                var group = new List<Polyline> { src.Contours[c] }; group.AddRange(mine.Select(d => src.Contours[d]));
+                                var one = PathEngine.JoinNested(group, src.Plane, spacing, holeBridges, t.BridgesNow);
+                                if (one != null) { t.JoinedMembers[c] = mine; hr = Ring2d(src.Plane, one); }
+                            }
+                        }
+                        t.Holes.Add(hr); t.HoleIndex.Add(c);
+                    }
+                    t.Wave = WaveLoop(hostRing, spacing, w, shape, wavelength, depth, o2, out t.N, prevDepth, prevCount, out t.UsedDepth, out t.Anchor, meet, t.Holes, down, lineBelow);
+                    if (t.Wave == null) return t;
+                    var material = new PathsD { new PathD(hostRing.Select(q => new PointD(q.X, q.Y))) };
+                    t.Line = CellLine(hostRing, material, spacing, 0, 0, 0, o2, out t.Joined, out _, t.Holes, t.Absorbed, 1.0, new List<List<Point2d>> { t.Wave }, null,
+                        waveMemory.Select(q => Above2d(src.Plane, q)).ToList(), t.JointsNow);
+                    var skipped = new HashSet<int>(t.Absorbed.Select(i => t.HoleIndex[i]));
+                    foreach (int i in t.Absorbed) if (t.JoinedMembers.TryGetValue(t.HoleIndex[i], out var members)) foreach (int d in members) skipped.Add(d);
+                    t.Skip = skipped;
+                    return t;
+                };
+                var best = attempt(true);
+                if (best.JoinedMembers.Count > 0)
+                {
+                    var plainTry = attempt(false);
+                    bool okB = best.Line != null && best.Joined > 0, okP = plainTry.Line != null && plainTry.Joined > 0;
+                    if (okP && (!okB || src.Contours.Count - plainTry.Skip.Count < src.Contours.Count - best.Skip.Count)) best = plainTry;
+                }
+                var holes = best.Holes; var holeIndex = best.HoleIndex; var absorbed = best.Absorbed; var joinedMembers = best.JoinedMembers; var bridgesNow = best.BridgesNow;
+                var wave = best.Wave; int n = best.N; double usedDepth = best.UsedDepth; Point2d anchor = best.Anchor;
                 // no wave on this layer: the next one stands on the plain wall and starts its dips small
                 if (wave == null) { failed[li] = 1; prevLine = src.Contours[host]; continue; }
-
-                var material = new PathsD { new PathD(hostRing.Select(q => new PointD(q.X, q.Y))) };
-                var jointsNow = new List<Point2d>();
-                var line = CellLine(hostRing, material, spacing, 0, 0, 0, o2, out int joined, out _, holes, absorbed, 1.0, new List<List<Point2d>> { wave }, null,
-                    waveMemory.Select(q => Above2d(src.Plane, q)).ToList(), jointsNow);
+                var jointsNow = best.JointsNow; var line = best.Line; int joined = best.Joined;
                 if (line != null && jointsNow.Count > 0) waveMemory = jointsNow.Select(q => To3d(src.Plane, q)).ToList();
                 if (line == null || joined == 0) { failed[li] = 2; prevLine = src.Contours[host]; continue; }
                 counts[li] = n;
                 prevLine = Ring3d(src.Plane, line);
                 prevDepth = usedDepth; prevCount = n; prevAnchor = To3d(src.Plane, anchor);
 
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth };
                 dst.Reference = src.Reference ?? src.Contours.Select(c => new Polyline(c)).ToList();
                 dst.EntryHints = src.EntryHints;
                 // walls of holes that a dip reaches are part of the line now: no travel move to them
                 var skip = new HashSet<int>(absorbed.Select(i => holeIndex[i]));
+                // the other walls of an absorbed opening came along through the bridge; an opening the line did not
+                // reach keeps its walls as they were (Continuous Path joins them)
+                foreach (int i in absorbed) if (joinedMembers.TryGetValue(holeIndex[i], out var members)) foreach (int d in members) skip.Add(d);
+                holeBridges = bridgesNow.Count > 0 ? bridgesNow : holeBridges;
                 if (src.Rings != null) dst.Rings = new List<int>();
                 if (src.ContourRoles != null) dst.ContourRoles = new List<PathRole>();
                 for (int c = 0; c < src.Contours.Count; c++)
@@ -1470,7 +1519,7 @@ namespace LARGERslicer.Toolpaths
                 if (line == null || joined == 0) { failed[li] = 1; continue; }
                 counts[li] = joined; prevD = d;
 
-                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp };
+                var dst = new SliceLayer { Index = src.Index, Plane = src.Plane, Height = src.Height, Warp = src.Warp, NarrowAt = src.NarrowAt, NarrowWidth = src.NarrowWidth };
                 dst.Reference = src.Reference ?? src.Contours.Select(c => new Polyline(c)).ToList();
                 dst.EntryHints = src.EntryHints;
                 // hole walls that are now part of the line are not printed a second time

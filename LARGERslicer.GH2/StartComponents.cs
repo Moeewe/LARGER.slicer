@@ -14,7 +14,7 @@ namespace LARGERslicer.GH2
     [IoId("2d520606-f428-415b-a544-b370de0d5805")]
     public sealed class MachineProfileComponent : Component
     {
-        public MachineProfileComponent() : base(Io.Name("Machine Profile", "Describes how your printer wants the extrusion values. Pick a starting point and change the numbers to calibrate it: Factor scales every value, First Layer Factor only the first layer. Connect it to Machine of Print Settings. The Weber and Ginger presets use the values of the FH Muenster definition; check them on your machine.", Io.Slicer, Group.Start)) { }
+        public MachineProfileComponent() : base(Io.Name("Machine Profile", "Describes how your printer wants the extrusion values. Pick a starting point and change the numbers to calibrate it: Factor scales every value, First Layer Factor only the first layer. Connect it to Machine of Print Settings. The Weber and Ginger presets use the values of the FH Muenster definition; check them on your machine.", Io.Slicer, Group.Settings)) { }
         public MachineProfileComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerMachineIcon");
 
@@ -59,7 +59,7 @@ namespace LARGERslicer.GH2
     [IoId("2341c9e1-b844-4809-80da-4ef9d1ae1054")]
     public sealed class PrintBedComponent : PreviewComponent
     {
-        public PrintBedComponent() : base(Io.Name("Print Bed", "Gives the print bed of your machine, origin in the front left corner, and checks that every connected path lies on it: no negative coordinates, nothing beyond the edge, nothing higher than the machine. Place your part on the bed before slicing.", Io.Slicer, Group.Start)) { }
+        public PrintBedComponent() : base(Io.Name("Print Bed", "Gives the print bed of your machine, origin in the front left corner, and checks that every connected path lies on it: no negative coordinates, nothing beyond the edge, nothing higher than the machine. Place your part on the bed before slicing.", Io.Slicer, Group.Settings)) { }
         public PrintBedComponent(IReader reader) : base(reader) { }
         protected override IIcon IconInternal => Io.Icon("SlicerBedIcon");
         // the plate, grid, outline and origin are drawn as in Grasshopper 1 (red outline when a path does not fit)

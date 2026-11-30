@@ -105,7 +105,7 @@ namespace LARGERslicer.Components.Slicer
                   "Finds the places where two beads of a layer lie side by side: two walls, infill against a wall, the two lines of a rib, knots where two strips nearly touch. Every place is followed through the layers (one zone per place). How near is near can be set in fractions of the bead width. Places can be given by hand: Include and Exclude. Use it after Continuous Path (or Round Corners) and before Start and End; then Weave.") { }
 
         public override Guid ComponentGuid => new Guid("B6F846FB-2357-4A74-9187-B5739C1AD197");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWeaveZonesIcon.png", this);
         protected override bool CanRunInBackground => true;
         private IGH_DataAccess _da; // of the running solution: trees are handed out through it
@@ -200,7 +200,7 @@ namespace LARGERslicer.Components.Slicer
                   "Interlocks two beads that lie side by side. Instead of only touching along a line, the seam between them moves from layer to layer, so the layers grip into each other: Shift (left, right, left ...), Width (the outer faces stay, one bead wide and one narrow), Snake (waves that cross from layer to layer, like a braid seen from above), Teeth (straight, with a small tooth every few centimetres) or your own list. The two beads keep their distance: no gap, no extra material. With Fit the bead width also follows the distance, so beads that nearly touch fuse and beads that were pressed together do not over-extrude. The path stays one line. Per zone settings: give lists (item 0 for zone 0 ...). Afterwards: Round Corners if you use it, then Start and End.") { }
 
         public override Guid ComponentGuid => new Guid("13F04509-8FD3-4417-8918-DCD52E511C41");
-        public override GH_Exposure Exposure => GH_Exposure.quarternary;
+        public override GH_Exposure Exposure => GH_Exposure.quinary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWeaveIcon.png", this);
         protected override bool CanRunInBackground => true;
 
@@ -340,7 +340,8 @@ namespace LARGERslicer.Components.Slicer
                   "Weaves the same zones in fourteen ways (as sliced, fit only, shift, width, snake, helix, teeth, list ...) and measures every one the same way: contact area beside and between the layers, over-extrusion, gaps, crossings, bends, support, length, material, time. One table to compare them, and every path to look at or print.") { }
 
         public override Guid ComponentGuid => new Guid("357FD45C-04ED-461B-B450-ABF8B5FAE6CB");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override string SubCategory => "Research";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWeaveVariantsIcon.png", this);
         protected override bool CanRunInBackground => true;
 
@@ -410,7 +411,8 @@ namespace LARGERslicer.Components.Slicer
                   "A test series for woven joints: pieces of double wall, plain and woven in different ways, with different amplitudes and gaps. All pieces are printed as one line (two beads side by side in rows), in random order, and sawn apart afterwards. The protocol is a CSV table with a line per specimen and empty fields for the results. Suggested tests: shear along the joint, tension across, bending; five of each.") { }
 
         public override Guid ComponentGuid => new Guid("C46D5014-69F2-4D11-8DFC-C899041E7EF0");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override string SubCategory => "Research";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerWeaveTestIcon.png", this);
         protected override bool CanRunInBackground => true;
         private IGH_DataAccess _da; // of the running solution: trees are handed out through it
@@ -506,7 +508,8 @@ namespace LARGERslicer.Components.Slicer
                   "The joints of a path as data, for the analysis and for tests. The surfaces of the analysis stay smooth: a joint is a coupling between two patches (or a patch link) with a stiffness and a strength. Per zone: the seam on the mid surfaces, length, gap, contact area beside and between the layers per metre, interlock depth, and an estimate of stiffness and strength; per point pair the area it stands for and the penalty alpha; per height band the patch link with the thickness it needs. All material values are placeholders until they are measured with Weave Test.") { }
 
         public override Guid ComponentGuid => new Guid("ABE0E84E-70CB-42E8-9983-60A516468AD3");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override string SubCategory => "Research";
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerJointIcon.png", this);
         protected override bool CanRunInBackground => true;
         private IGH_DataAccess _da; // of the running solution: trees are handed out through it

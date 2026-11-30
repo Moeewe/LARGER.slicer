@@ -123,7 +123,7 @@ geometry ─ SliceEngine ─ layers ─ FillEngine (walls, ribs, bottom) / CellF
 | `ZundMill.cs`, `ReliefMill.cs`, `ReliefPatterns.cs` | Zünd milling. `ZundMill`: the core of CNC - Program (hidden from 2.0.5). `ReliefMill`: roughing in levels (rings, climb), finishing with a ball (drop cutter on the cutter shape and shank), cutting out, hold of the part (tabs, skin, stays in the plate, bevel, loose), simulation of the block and the report (READY / STOP), PLT with `XX351`. `ReliefPatterns`: the 13 models of CNC - Relief, rounded for the ball (`Reachable`) so that 3 axes reach everything. Bench: `tests/ZundBench`. |
 | `WeaveZones.cs`, `Weave.cs`, `WeaveTests.cs` | Beads that interlock. `WeaveZones`: where beads lie side by side (tolerances, places by hand). `Weave`: offsets per layer along these places (Shift, Width, Snake, Teeth, Custom), smallest wavelength the bead can follow, knots tracked from layer to layer, variants table. `WeaveTests`: the specimen series and the joint data (coupling stiffness) for an analysis model. |
 | `ShapeField.cs`, `PathReshape.cs`, `ReshapeVariants.cs`, `ReshapeCode.cs` | Print height where it is needed. `ShapeField`: a factor over the part (profile, points and values, surface). `PathReshape`: reshapes a finished path (fanned layers, wider beads, extra layers; material kept), extrusion from the distance to the bead below, limits for layer height, slope, rounding, turning speed of the tool; skirt and way in untouched. `ReshapeVariants`: eight ways side by side. `ReshapeCode`: the same on G-code and .dxr lines. |
-| `EasySlicer.cs` | The whole chain in one call with the common options; `OutputFile` builds the file names (`DXR_2611051216_Test Object_2668g_53min.dxr`). |
+| `EasySlicer.cs` | The whole chain in one call with the common options; `OutputFile` builds the file names (`DXR_2611051216_Test_Object_2668g_53min.dxr`), `MachineSafe` makes names the Weber control reads (≤ 45 characters, A-Z a-z 0-9 _ -) and `WriteText` writes machine files in ASCII with CR LF for .dxr, .src, .dat, .nc, .tap; `CheckWeberFile` checks a file against these rules. |
 | `DemoParts.cs` | The demo parts of Quick Start (shared by GH1 and GH2). |
 | `Geo.cs`, `Inv.cs` | See above. |
 
@@ -251,6 +251,28 @@ definition, a yellow INSTRUCTIONS panel and a yellow `Part name` panel that feed
 Values are set by writing persistent data of the inputs (`setInt`, `GH_Number`), never by sliders.
 At the end Quick Start removes itself from the document.
 
+### 3.8 Languages (`Text/Lang.cs`, `Components/LangGh1.cs`)
+
+English is written in the code and is the source. German comes from one table, `Text/de.tsv`
+(embedded resource, `English TAB German`, keyed by the English text; terms in `Text/GLOSSAR.md`).
+`Lang.T(english)` gives the text in the current language; a text missing from the table stays English.
+The choice (`auto`, `en`, `de`) is per user in `<application data>/LARGERslicer/language.txt`, set by the
+Language component; `auto` asks the host (`Lang.HostIsGerman`: Rhino's language in Grasshopper 1,
+`Grasshopper2.Settings.PrimaryUiLanguage` in Grasshopper 2).
+
+Components keep their English constructors. `LangGh1` (hooked in `PriorityLoad`) renames the object
+proxies (tab, search) once the canvas exists, and the objects of a document when it is added to the
+document server, when objects are added, after each solution and when the language changes. Grasshopper
+stores names and descriptions of components, inputs and outputs in the file and restores them on
+reading; `Lang.Relabel` therefore only replaces a label that is the English text of its place (from a
+fresh instance of the same type) or its German, else any text of the table; a typed name stays.
+Option rows keep English labels (code compares them, e.g. `"Play"`, `"Save..."`); `OptionAttributes`
+translates when it draws. Grasshopper 2: `Io.Name` and `Io.Choices` translate when a component is made;
+`LangGh2` renames the open document (`ModifyNameAndInfo`).
+
+New texts: write English in the code, add the German line to `de.tsv`. Runtime messages, reports and
+menus are not translated yet.
+
 ---
 
 ## 4. The Grasshopper 2 layer (`LARGERslicer.GH2`)
@@ -295,7 +317,7 @@ At the end Quick Start removes itself from the document.
 ```bash
 cd LARGERslicer
 dotnet build -c Release            # all five target frameworks
-./build-package.sh [2.0.5]         # or build-package.bat; optional new version
+./build-package.sh [2.0.6]         # or build-package.bat; optional new version
 ```
 
 | Target | Rhino | Grasshopper package |
@@ -323,7 +345,7 @@ because the option rows and menus use `System.Windows.Forms`.
    the newest Grasshopper referenced, so net8.0 must stay out of the Rhino 8 package) and moves the
    `.yak` files to `dist/`. It prints the `yak push` commands; **pushing is a manual step of the owner.**
 
-Version numbers: the csproj (`2.0.5`) and the three manifests go together; the Rhino 9, 8 and 7
+Version numbers: the csproj (`2.0.6`) and the three manifests go together; the Rhino 9, 8 and 7
 packages share one version (rh9 and rh8 use the same `manifest.yml`). Changes after a release collect
 in the CHANGELOG under `[Unreleased]` (next: 2.0.5); the last release is listed in [CHANGELOG.md](../LARGERslicer/CHANGELOG.md). Older notes:
 `documentations/YAK_PACKAGE_GUIDE.md`, `VERSIONING_STRATEGY.md`.

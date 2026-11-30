@@ -171,6 +171,7 @@ namespace LARGERslicer.GH2
             inputs.AddInteger("Sacrificial Layers", "SE", "Sacrificial layers before the first and after the last layer, milled away later (about 5 when printing at an angle).").Set(0).Counts(0, 1, 2, 3, 4, 5, 10);
             inputs.AddInteger("Wall Position", "WP", "Where the walls lie:\n0 = inside the geometry\n1 = centred on it\n2 = outside").Set(0).Choices("Inside the geometry", "Centred on the geometry", "Outside the geometry");
             inputs.AddBoolean("Bridge", "Bg", "Join contours that lie inside others (openings, inner shells) to them, so the line never stops.").Set(true);
+            inputs.AddInteger("Installed Nozzle", "IN", "The nozzle that is installed on the machine now. It does not change bead width or layer height; it warns when the bead does not suit it, and solid fills lay no bead narrower than it where they close gaps.").Set(0).Choices(Nozzles.InstalledNames);
         }
 
         protected override void AddOutputs(OutputAdder outputs)
@@ -201,6 +202,9 @@ namespace LARGERslicer.GH2
             f = Speeds.ToMmPerMin(access, f, "Speed"); // mm/s; a value above 1000 is an older definition in mm/min
             var st = new PrintSettings { BeadWidth = w, LayerHeight = h, FirstLayerHeight = Math.Max(0, h1), Speed = f, Machine = MachineProfile.Preset(machine) };
             string nozzleNote = Nozzles.Apply(st, nozzle);
+            int installedNozzle = 0; if (Parameters.InputCount > 19) access.GetItem(19, out installedNozzle);
+            string installNote = Nozzles.Install(st, installedNozzle);
+            if (installNote != null) nozzleNote = nozzleNote == null ? installNote : nozzleNote + " " + installNote;
             if (nozzleNote != null) foreach (var note in Nozzles.Check(st.Nozzle, st.NozzleShape, st.BeadWidth, st.LayerHeight)) access.AddWarning("Nozzle", note);
             var log = new List<string>();
             if (Io.Step(access, 5)) return; // progress; stop if the inputs changed meanwhile

@@ -21,7 +21,7 @@ namespace LARGERslicer.GH2
         /// </summary>
         public static Grasshopper2.Parameters.Parameter<int> Choices(this Grasshopper2.Parameters.Parameter<int> p, params string[] names)
         {
-            for (int i = 0; i < names.Length; i++) p.Presets?.Add(names[i], "", i);
+            for (int i = 0; i < names.Length; i++) p.Presets?.Add(Lang.T(names[i]), "", i);
             return p;
         }
 

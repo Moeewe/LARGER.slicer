@@ -19,7 +19,7 @@ namespace LARGERslicer.Components.Slicer
                   "Fine-tunes the Print Settings for pellet extruders. Each kind of line at its own speed (walls, infill, bottom, skirt, support; 0 = the print speed). Coasting stops the extruder this far before every stop or travel move, because the screw runs on and would leave a blob. Prime gives the first move after a stop the material of this much bead extra, so the bead starts full. Travel Lift lifts the nozzle for travel moves on G-code machines. Put it between Print Settings and the slicer components. Machine G-code, the DXR and the KUKA program follow it.") { }
 
         public override Guid ComponentGuid => new Guid("5B7E2D19-8C43-4A6F-9E15-3D8C1F0A7B62");
-        public override GH_Exposure Exposure => GH_Exposure.primary;
+        public override GH_Exposure Exposure => GH_Exposure.secondary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerTuningIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

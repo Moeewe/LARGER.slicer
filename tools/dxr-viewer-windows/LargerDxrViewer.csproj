@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LARGER DXR Viewer for Windows: .NET Framework 4.8 (on every Windows 10 / 11), one small .exe -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>LARGER DXR Viewer</AssemblyName>
+    <RootNamespace>LargerDxrViewer</RootNamespace>
+    <StartupObject>LargerDxrViewer.EntryPoint</StartupObject>
+    <ApplicationIcon>viewer.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>LARGER DXR Viewer</Product>
+    <Company>parametricsolutions</Company>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="test/**" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

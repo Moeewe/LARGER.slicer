@@ -18,7 +18,7 @@ namespace LARGERslicer.Components.Slicer
                   "Checks a non-planar path for a printer whose nozzle stays vertical. Bead height: at every point the height above the closest point of the lap below is measured (its vertical part, not a line straight down, which misses the lap below on a sloped wall) and compared with the bead width, the layer height and the height the extrusion was worked out for. Head: the nozzle is a cone with a wider head above it; nothing printed before may reach into it.") { }
 
         public override Guid ComponentGuid => new Guid("8E2DA5D2-C15D-4F27-BB61-A6037ABED240");
-        public override GH_Exposure Exposure => GH_Exposure.quinary;
+        public override GH_Exposure Exposure => GH_Exposure.senary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerNonPlanarCheckIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)

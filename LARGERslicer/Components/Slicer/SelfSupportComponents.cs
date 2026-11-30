@@ -34,7 +34,7 @@ namespace LARGERslicer.Components.Slicer
                   "Shows where the part is not self-supporting for the build direction and bead. A bead may lie Factor x bead width beside the bead below, so walls may lean out atan(that / layer height) from the build direction (5 mm bead, 2 mm layer: 51 deg). Red = hangs over, orange = near the limit, green = fine, grey = on the bed.") { }
 
         public override Guid ComponentGuid => new Guid("14890845-5658-4603-AC6E-1A3E5683607A");
-        public override GH_Exposure Exposure => GH_Exposure.secondary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerSelfSupportCheckIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -113,7 +113,7 @@ namespace LARGERslicer.Components.Slicer
                   "Makes the layers self-supporting by adding as little material as possible: from the top down, every layer must hold the layer above, shrunk by Factor x bead width. Like automatic chamfers under overhangs, measured with the real bead and layer. Gives the new layers (slice-ready), the new part as NURBS (loft) or mesh, and the added material alone, to mill away later.") { }
 
         public override Guid ComponentGuid => new Guid("2B61FC3E-692F-4FD7-B3A6-F2683F342DE6");
-        public override GH_Exposure Exposure => GH_Exposure.secondary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerEnvelopeIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
@@ -174,7 +174,7 @@ namespace LARGERslicer.Components.Slicer
                   "Finds the slice angle and tilt direction with the least area that is not self-supporting. Tries every angle in the range in 5 degree steps and, with Turn, every tilt direction in 30 degree steps. Ties go to the layers that follow the part most closely, then to the smaller angle and the lower part. Connect Plane and Angle to Slice.") { }
 
         public override Guid ComponentGuid => new Guid("BC0AD6F4-FE4C-47BB-86A4-3AB699E040DE");
-        public override GH_Exposure Exposure => GH_Exposure.secondary;
+        public override GH_Exposure Exposure => GH_Exposure.tertiary;
         protected override System.Drawing.Bitmap Icon => IconHelper.Load("SlicerBestAngleIcon.png", this);
 
         protected override void RegisterInputParams(GH_InputParamManager p)
