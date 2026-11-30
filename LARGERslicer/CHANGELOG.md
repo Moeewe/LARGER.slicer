@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: Weber DXR25 extrusion factor 1.0, Weber nozzle table, lessons of the machine test
+- The DXR25 machine profile uses factor 1.0 (was 1.128, an old Cura value): of the three walls printed on 30.11.2026 (PETG, 230 degC, D3mm_lang) the 1.0 wall was clean, 1.128 and 1.258 bulged. Measure the wall and refine.
+- `Installed Nozzle` names the Weber nozzle and its effective outer diameter (D1/D2/D3/D4/D6/D8mm_lang: 2/3/4/5/7/9 mm, from the machine's nozzle table).
+- `docs/lessons/2026-11-30-weber-machine-test.md` (and `.de.md`): what happened at the machine, why, what the plug-in does now, what to watch.
+- Example `Head (Robot, DXR25).gh`: Min Layer Time 20 s, short laps 30 s, Min Speed 10 mm/s, fan 100 %, PETG 230/80 degC, 3 mm nozzle (45 s and 5 mm/s were far too slow; the head bulged).
+
+### Fixed: blob and strings where the first layer turns into the second (pellet extruders)
+- Seen on the head printed on the Weber DXR (30.11.2026): where the flat first layer ended, the material dropped from a full bead to nothing and the speed from 20 to 5 mm/s at once (the second layer slowed for Min Layer Time). A pellet extruder cannot follow that: it pushed out a blob and pulled strings.
+- The first climbing loop of a spiral, and the first ramp of flat layers, now start at 40 % of the layer height instead of from nothing.
+- Speed changes between printing moves are gradual (at most the print speed over ten bead widths, 50 mm for a 5 mm bead): the path slows down before a slower stretch and speeds up after it. On the head the volume rate now falls from 150 to 39 mm3/s over the last 50 mm of the first layer, then 15 mm3/s at the start of the second (before: 150 to almost 0).
+- Brim rings are joined on a slant through their gap instead of a square step with two tight turns.
+- Path tests (117 cases): moves without extrusion 673 -> 610; the doubled length the test counts at seams 65 -> 97 mm (the ramp now starts 0.4 layer heights up, which the test counts as the same height).
+
 ## [2.0.6] - 2026-11-30
 
 ### Changed: milling messages that say what to do

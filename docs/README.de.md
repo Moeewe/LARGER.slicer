@@ -7,7 +7,7 @@ Englisch und gehen genau auf den Code ein. [English](README.md)
 
 | Seite | Inhalt |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Aufbau des Repositorys, der gemeinsame Slicer-Kern (`LARGERslicer/Toolpaths`), Datenmodell, die Ebene für Grasshopper 1 (Zeilen auf den Komponenten, Rechnen im Hintergrund, Quick Start) und Grasshopper 2, Build, Installationsorte, Pakete, die `obj/`-Eigenheit |
+| [lessons/2026-11-30-weber-maschinentest.de.md](lessons/2026-11-30-weber-maschinentest.de.md) | Gelernt an der Weber DXR25 am 30.11.2026: Dateinamen, Abfahrt, Extrusionsfaktor, keine Sprünge in Menge und Tempo, Layerzeit |
 | [PRINTING_PRINCIPLES.md](PRINTING_PRINCIPLES.md) | Die Regeln, die jeder Pfad einhält, und was der Referenzdruck UNIKAT HEAD V2 (2024) gelehrt hat |
 | [ICONS.md](ICONS.md) | Wie die Icons gezeichnet werden: Stil, Farben je Gruppe, `finish()`, Registrierung, 48 px für Grasshopper 2, neues Icon anlegen, md5-Prüfung |
 | [TESTING.md](TESTING.md) | Wie getestet wurde: Konsolen-Prüfstand, Rhino-9-Testinstanz, Dokumente im Speicher, sichtbare Arbeitsfläche, Messgrößen |

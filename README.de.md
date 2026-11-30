@@ -230,7 +230,7 @@ Für das Drucken mit dem Roboter, einem KUKA oder einem Arm von Universal Robots
 | `Robot Simulation` | Spielt das Programm ab: der Roboter mit Werkzeug zu jedem Zeitpunkt des Drucks (Schieberegler oder Play). Ausgang `Colliding` zeigt rot, was in diesem Moment kollidiert |
 | `Cell Geometry` | Eine Beispiel-Druckzelle in 3D (Boden, Sockel, Bett, Zaun; die Zelle der FH Münster), der Standort des Roboters und die Umgebung für die Kollisionsprüfung. Eigene Zelle als .3dm-Datei |
 
-**Weber DXR25 mit dem AE20:** Ab 2.0.5 nimmt `Robot Program` mit dem Werkzeug AE20 das Extrusionsprofil des Weber DXR25 (1,128), wenn die Bahn das Ginger- oder ein Filamentprofil trägt, und sagt das; bei jedem anderen fremden Profil warnt es. Auch `Toolpath to Robot Lines` warnt bei einem fremden Profil.
+**Weber DXR25 mit dem AE20:** Ab 2.0.5 nimmt `Robot Program` mit dem Werkzeug AE20 das Extrusionsprofil des Weber DXR25 (Faktor 1,0 ab 2.0.7, vorher 1,128), wenn die Bahn das Ginger- oder ein Filamentprofil trägt, und sagt das; bei jedem anderen fremden Profil warnt es. Auch `Toolpath to Robot Lines` warnt bei einem fremden Profil.
 
 <details>
 <summary><b>Universal Robots (UR3, UR5, UR10 und ihre e-Series)</b></summary>
@@ -444,40 +444,9 @@ Die erste Fassung (`LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`,
 
 ## Entwicklung
 
-**Entwicklerdokumentation** ([Überblick auf Deutsch](docs/README.de.md), Seiten auf Englisch): [Architektur](docs/ARCHITECTURE.md) · [Druckregeln](docs/PRINTING_PRINCIPLES.md) · [Icons](docs/ICONS.md) · [Tests](docs/TESTING.md) · [Beispiele](docs/EXAMPLES.md) · [Entscheidungen](docs/DECISIONS.md)
+Der Quellcode des Plug-ins liegt in einem privaten Repository. Dieses Repository enthält, was man zum Arbeiten mit LARGER.slicer braucht: den Installer, die Beispieldefinitionen, die Anleitungen und die Downloads. Das Plug-in selbst kommt über den Package Manager von Rhino. Bei Fragen zum Code oder für eine Zusammenarbeit: Kontakt zum Autor (FH Münster).
 
-<details>
-<summary><b>Aufbau des Repositories</b></summary>
-
-```
-LARGER.slicer/
-├── SETUP/                     # Hier starten: Installer, Hausdefinition V2, Studierenden-Datei, Extrusion Factor Test, Roboterbibliothek
-├── LARGERslicer/              # Grasshopper-1-Plugin (C#)
-│   ├── Components/            # Slicer-, Robot-, DXR-, CNC-, Formwork-, Export- und Utility-Komponenten
-│   ├── Toolpaths/             # Der Slicer-Kern (geteilt mit Grasshopper 2)
-│   ├── Resources/             # Komponenten-Icons
-│   ├── documentations/        # Anleitungen und Referenzen
-│   └── build-package.sh/.bat  # Baut die Yak-Pakete für Rhino 7, 8 und 9
-├── LARGERslicer.GH2/          # Grasshopper-2-Plugin (Rhino 9)
-└── EXAMPLE FILES/             # Maschinenspezifische Definitionen und Anleitungen
-    ├── 00 - UNIVERSAL ROBOTS - UR5/
-    ├── 00 - WEBER - GINGER [Robotic] 3D Printing/
-    ├── 00 - ZUEND - 3D CNC MILLING/
-    ├── 02 - STRUCTURE - Weave and Reshape/
-    ├── Machines/              # Template Gantry, Template Bed Slinger
-    └── 99 - ARCHIVE/          # Ältere Definitionen zum Nachschlagen
-```
-
-</details>
-
-**Plugin bauen:**
-
-```bash
-cd LARGERslicer
-./build-package.sh          # unter Windows build-package.bat; optional neue Version, z. B. 1.1.14
-```
-
-Erzeugt `dist/largerslicer-<version>-rh9_0-any.yak`, `dist/largerslicer-<version>-rh8_0-any.yak` und `dist/largerslicer-<version>-rh7_0-any.yak`. Mehr: [Plugin-README](LARGERslicer/README.md).
+**Dokumentation** ([Handbuch](docs/README.de.md)): [Druckprinzipien](docs/PRINTING_PRINCIPLES.md) · [Gelernt an den Maschinen](docs/lessons/2026-11-30-weber-maschinentest.de.md) · [Tests](docs/TESTING.md) · [Beispiele](docs/EXAMPLES.md) · [Entscheidungen](docs/DECISIONS.md)
 
 ## Lizenz
 

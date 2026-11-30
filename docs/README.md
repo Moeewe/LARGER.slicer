@@ -6,7 +6,7 @@ and what the examples show. Written so that no technical knowledge or approach g
 
 | Page | Read it when you want to ... |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | find your way in the code: repository layout, the shared slicer core, data model, the Grasshopper 1 and 2 layers (option rows, background calculation, Quick Start), build, install locations, packages, the `obj/` quirk |
+| [lessons/2026-11-30-weber-machine-test.md](lessons/2026-11-30-weber-machine-test.md) | what we learned at the Weber DXR25 on 30.11.2026: file names, exit speed, extrusion factor, no jumps in amount or speed, layer time |
 | [PRINTING_PRINCIPLES.md](PRINTING_PRINCIPLES.md) | know the rules every path must keep: one non-crossing line, bead width, ½-bead support, speeds and layer times, skirt, seam and exit, nozzles, E per machine, surface patterns, and what the reference print UNIKAT HEAD V2 (2024) taught |
 | [ICONS.md](ICONS.md) | change or add an icon, or understand the style, the logo and the 48 px set for Grasshopper 2 |
 | [TESTING.md](TESTING.md) | test a change: console bench, Rhino 9 test slot, in-memory documents, the visible-canvas harness, metrics |

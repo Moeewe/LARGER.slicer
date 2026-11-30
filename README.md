@@ -231,7 +231,7 @@ For printing with a robot, a KUKA or a Universal Robots arm: the cell is describ
 | `Robot Simulation` | Plays the program: the robot with its tool at any moment of the print (slider or Play). Output `Colliding` shows in red what collides at that moment |
 | `Cell Geometry` | A sample print cell in 3D (floor, pedestal, bed, fence; the cell of the FH Muenster), the place of the robot, and the environment for the collision check. Your own cell as a .3dm file |
 
-**Weber DXR25 with the AE20:** from 2.0.5 `Robot Program` with the AE20 tool uses the Weber DXR25 extrusion profile (1.128) when the toolpath carries the Ginger or a filament profile, and says so; with any other foreign profile it warns. `Toolpath to Robot Lines` warns about a foreign profile too.
+**Weber DXR25 with the AE20:** from 2.0.5 `Robot Program` with the AE20 tool uses the Weber DXR25 extrusion profile (factor 1.0 from 2.0.7, 1.128 before) when the toolpath carries the Ginger or a filament profile, and says so; with any other foreign profile it warns. `Toolpath to Robot Lines` warns about a foreign profile too.
 
 <details>
 <summary><b>Universal Robots (UR3, UR5, UR10 and their e-Series)</b></summary>
@@ -445,40 +445,9 @@ The first version (`LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`,
 
 ## Development
 
-**Developer documentation** ([handbook](docs/README.md)): [Architecture](docs/ARCHITECTURE.md) · [Printing principles](docs/PRINTING_PRINCIPLES.md) · [Icons](docs/ICONS.md) · [Testing](docs/TESTING.md) · [Examples](docs/EXAMPLES.md) · [Decisions](docs/DECISIONS.md)
+The source code of the plug-in is kept in a private repository. This repository holds what you need to use LARGER.slicer: the installer, the example definitions, the guides and the downloads. The plug-in itself comes from Rhino's Package Manager. For questions about the code or a collaboration, contact the author (FH Münster).
 
-<details>
-<summary><b>Repository structure</b></summary>
-
-```
-LARGER.slicer/
-├── SETUP/                     # Start here: installer, V2 house definition, students file, Extrusion Factor Test, robot library
-├── LARGERslicer/              # Grasshopper 1 plugin (C#)
-│   ├── Components/            # Slicer, Robot, DXR, CNC, Formwork, Export and Utility components
-│   ├── Toolpaths/             # The slicer core (shared with Grasshopper 2)
-│   ├── Resources/             # Component icons
-│   ├── documentations/        # Guides and references
-│   └── build-package.sh/.bat  # Builds the Rhino 7, 8 and 9 Yak packages
-├── LARGERslicer.GH2/          # Grasshopper 2 plugin (Rhino 9)
-└── EXAMPLE FILES/             # Machine-specific definitions and guides
-    ├── 00 - UNIVERSAL ROBOTS - UR5/
-    ├── 00 - WEBER - GINGER [Robotic] 3D Printing/
-    ├── 00 - ZUEND - 3D CNC MILLING/
-    ├── 02 - STRUCTURE - Weave and Reshape/
-    ├── Machines/              # Template Gantry, Template Bed Slinger
-    └── 99 - ARCHIVE/          # Older definitions, kept for reference
-```
-
-</details>
-
-**Build the plugin:**
-
-```bash
-cd LARGERslicer
-./build-package.sh          # or build-package.bat on Windows; optional: new version, e.g. 1.1.14
-```
-
-Creates `dist/largerslicer-<version>-rh9_0-any.yak`, `dist/largerslicer-<version>-rh8_0-any.yak` and `dist/largerslicer-<version>-rh7_0-any.yak`. More: [Plugin README](LARGERslicer/README.md).
+**Documentation** ([handbook](docs/README.md)): [Printing principles](docs/PRINTING_PRINCIPLES.md) · [Lessons from the machines](docs/lessons/2026-11-30-weber-machine-test.md) · [Testing](docs/TESTING.md) · [Examples](docs/EXAMPLES.md) · [Decisions](docs/DECISIONS.md)
 
 ## License
 
