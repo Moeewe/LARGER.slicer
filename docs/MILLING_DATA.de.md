@@ -17,9 +17,15 @@ des Zünd G3 L-2500 (1-kW-Fräsmodul RM-A) an der FH Münster, Dezember 2026.
   für den Schruppfräser, **Stepover** (die seitliche Zustellung: wie viel er an der Seite nimmt).
 - Die Ebenen (Durchgänge) beim Schruppen und Ausschneiden werden gleichmäßig von der Platte nach unten verteilt, keine tiefer als
   Step Down: 20 mm MDF mit dem R206-A ausgeschnitten (2.2 mm pro Ebene) = 10 Ebenen zu je 2 mm.
-- **Tiefe pro Durchgang**: Keine Ebene geht tiefer, als der Fräser in einem Durchgang schafft. Und der Fräser reicht nicht
-  tiefer in die Platte (er ist so lang wie seine Schneide): 2 mm → 5 mm, 3 mm → 11 mm,
-  4 mm → 14 mm, 6 mm → 22 mm. Ein Durchmesser zwischen zwei Zeilen nimmt die kleinere (5 mm → 14 mm).
+- **Tiefe pro Durchgang** (`[depth per pass]`): Keine Ebene geht tiefer, als der Fräser in einem Durchgang schafft
+  (so lang wie seine Schneide): 2 mm → 5 mm, 3 mm → 11 mm, 4 mm → 14 mm, 6 mm → 22 mm. Ein Durchmesser zwischen zwei
+  Zeilen nimmt die kleinere (5 mm → 14 mm). Innerhalb davon entscheidet die Zustellung des Materials: Ein 45-mm-Block,
+  aus dem 40 mm herausgefräst werden, bekommt in MDF 18 Ebenen zu 2,16 mm, in Schaum 3 Ebenen zu 12,95 mm.
+- **Reichweite** (`[reach]`): wie tief der Fräser überhaupt in die Platte kommt, Ebene für Ebene, bevor Halter oder
+  Saugglocke im Weg sind. Ein tieferer Schnitt wird mit einer Meldung abgelehnt (es wird nichts geschrieben). Eingebaut
+  sind vorerst dieselben Werte wie pro Durchgang (22 mm beim 6-mm-Fräser, Angabe des Bedieners vom 30.11.2026), bis sie
+  an der Maschine gemessen sind. Zum Ändern: `CNC - Cutting Data` → Copy, dann in der Tiefen-Datei die `[reach]`-Zeilen
+  ändern (z. B. `6 = 40`). Geprüft: Mit `6 = 45` wird der 45-mm-Block oben geschruppt und bis zum Tisch ausgeschnitten.
 - `CNC - Cutting Data` zeigt die Tabelle eines Materials, die Tiefe pro Durchgang und was ein verbundener Fräser bekommt.
 - Die Info von `CNC - Rough and Finish` sagt für jeden Fräser, welche Zeile er genommen hat und jeden Wert, den er genommen hat.
 
@@ -74,7 +80,7 @@ Spalten: `cutter` (Namen, getrennt durch `/`), `shape` (`flat` oder `v`), `diame
 `step down` mm, `stepover` mm, `plunge` mm/s, `finish` mm/s. `-` = nicht bekannt. Zeilen, die mit `#` beginnen, sind
 Kommentare.
 
-Die Tiefe pro Durchgang:
+Die Tiefe pro Durchgang und die Reichweite:
 
 ```
 [depth per pass]
@@ -82,6 +88,10 @@ Die Tiefe pro Durchgang:
 2 = 5
 6 = 22
 R219-A = 40
+
+[reach]
+# Durchmesser mm = mm höchstens in die Platte, über mehrere Ebenen
+6 = 40
 ```
 
 Die eingebauten Dateien liegen in `LARGERslicer/Resources/Milling`. Die Fräser der Tabelle, die vorher nicht im

@@ -17,9 +17,15 @@ of the Zünd G3 L-2500 (1 kW router RM-A) at the FH Münster, December 2026.
   for the roughing cutter, **Stepover** (how much it takes at the side).
 - The levels (passes) of roughing and cutting out are laid out evenly from the plate down, none deeper than
   Step Down: 20 mm of MDF cut out with the R206-A (2.2 mm per level) = 10 levels of 2 mm.
-- **Depth per pass**: no level goes deeper than the cutter can go in one pass, and the cutter reaches no
-  deeper than that into the plate (it is as long as its cutting edge): 2 mm → 5 mm, 3 mm → 11 mm,
-  4 mm → 14 mm, 6 mm → 22 mm. A diameter between two lines takes the smaller one (5 mm → 14 mm).
+- **Depth per pass** (`[depth per pass]`): no level goes deeper than the cutter can go in one pass (as long as
+  its cutting edge): 2 mm → 5 mm, 3 mm → 11 mm, 4 mm → 14 mm, 6 mm → 22 mm. A diameter between two lines takes
+  the smaller one (5 mm → 14 mm). Within it, Step Down of the material decides: a 45 mm block taken down by 40 mm
+  in MDF gets 18 levels of 2.16 mm, in foam 3 levels of 12.95 mm.
+- **Reach** (`[reach]`): how deep the cutter goes into the plate at all, level after level, before the holder or
+  the suction bell is in the way. A cut deeper than that is refused with a message (nothing is written). Built in
+  for now: the same values as one pass (22 mm for 6 mm, from the operator on 30.11.2026), until they are measured
+  at the machine. To change them: `CNC - Cutting Data` → Copy, then edit the `[reach]` lines of the depth file
+  (e.g. `6 = 40`). Checked: with `6 = 45` the 45 mm block above is roughed and cut out down to the table.
 - `CNC - Cutting Data` shows the table of a material, the depth per pass, and what a connected cutter gets.
 - The Info of `CNC - Rough and Finish` says for each cutter which line it took and every value it took.
 
@@ -74,7 +80,7 @@ Columns: `cutter` (names, divided by `/`), `shape` (`flat` or `v`), `diameter` m
 `step down` mm, `stepover` mm, `plunge` mm/s, `finish` mm/s. `-` = not known. Lines starting with `#` are
 comments.
 
-The depth per pass:
+The depth per pass and the reach:
 
 ```
 [depth per pass]
@@ -82,6 +88,10 @@ The depth per pass:
 2 = 5
 6 = 22
 R219-A = 40
+
+[reach]
+# diameter mm = mm into the plate at most, over several levels
+6 = 40
 ```
 
 The built-in files are in `LARGERslicer/Resources/Milling`; the cutters of the table that were not in the
