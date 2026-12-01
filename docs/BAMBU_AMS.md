@@ -1,5 +1,7 @@
 # Bambu Lab: AMS, .gcode.3mf and the picture on the printer
 
+**English** · [Deutsch](BAMBU_AMS.de.md)
+
 What LARGER.slicer writes for Bambu Lab printers, and why. Collected from Bambu Studio and OrcaSlicer (source), the open tools bambox, ha-bambulab, bambulabs_api and OpenBambuAPI, and Bambu's wiki (December 2026). Bambu's firmware is not documented; the parts marked *not confirmed* were not tried on a printer.
 
 ## Three ways to load the filament

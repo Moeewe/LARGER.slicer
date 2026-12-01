@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: the guides in German and English
+- German versions: the Zünd G3 L-2500 quick start guide (`README Zünd G3 L-2500 CNC MILLING QUICK START GUIDE GERMAN.md`; the English one is now `… ENGLISH.md`, as for the Weber DXR25), `docs/MILLING_DATA.de.md`, `docs/FISHNET.de.md`, `docs/SEND_TO_PRINTER.de.md`, `docs/BAMBU_AMS.de.md`. Every guide links to its other language at the top; README, README.de.md and the doc indexes link both.
+
 ## [2.0.7] - 2026-12-01
 
 ### Added: CNC - Own Path: paths of one's own for the Zünd, with cutter, feed and depth per path and feed per point

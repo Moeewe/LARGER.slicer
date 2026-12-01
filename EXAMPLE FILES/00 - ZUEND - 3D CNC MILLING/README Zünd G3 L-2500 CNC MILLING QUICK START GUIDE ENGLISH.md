@@ -1,5 +1,7 @@
 # Zünd G3 L-2500 - 3D CNC Milling Quick Start Guide
 
+**English** · [Deutsch](README%20Z%C3%BCnd%20G3%20L-2500%20CNC%20MILLING%20QUICK%20START%20GUIDE%20GERMAN.md)
+
 ## Machine Overview
 
 **Zünd Digital Cutter G3 L-2500**  
@@ -205,7 +207,7 @@ must not be hit, hand on the emergency stop.
 
 ```
 00 - ZUEND - 3D CNC MILLING/
-├── README Zünd G3 L-2500 CNC MILLING QUICK START GUIDE.md  # This guide
+├── README Zünd G3 L-2500 CNC MILLING QUICK START GUIDE ENGLISH.md  # This guide
 ├── Zünd Rough and Finish (height model).gh                  # roughing, finishing, cutting out (as Example 9)
 ├── Schalungen Skript.gh                                     # formwork script, native Grasshopper
 └── ZündHGPL PLT MSA.3dm                                     # Rhino file of the old CNC - Program definition

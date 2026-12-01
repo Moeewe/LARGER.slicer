@@ -1,5 +1,7 @@
 # Fishnet: printed nets from a shell
 
+**English** · [Deutsch](FISHNET.de.md)
+
 `Fishnet` turns an outer shell (a vase, a lamp shade, a ring) into one continuous spiral whose laps swing up and down and touch the lap below only at the knots. Between the knots the strand hangs free, so the wall becomes an open net. With `Direction` 1 the laps swing sideways instead: a closed, woven wall.
 
 ```

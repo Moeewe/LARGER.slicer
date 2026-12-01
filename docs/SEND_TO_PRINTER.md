@@ -1,5 +1,7 @@
 # Send to Printer
 
+**English** · [Deutsch](SEND_TO_PRINTER.de.md)
+
 `Send to Printer` (Slicer tab, next to `Machine G-code`) writes the G-code for the connected `Machine` and sends it to a printer in the local network, and starts it if `Start` is true. No SD card, no cloud. Click **Send to printer**; one click sends once.
 
 | Printer (input `Printer`) | What the printer needs | Address | Key | Serial |

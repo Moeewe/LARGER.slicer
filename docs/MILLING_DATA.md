@@ -1,5 +1,7 @@
 # Cutting data for milling (Zünd G3 L-2500)
 
+**English** · [Deutsch](MILLING_DATA.de.md)
+
 How fast a cutter turns and moves, how deep one level goes and how far the paths lie apart depends on the
 material and on the cutter. LARGER.slicer keeps these values as **data files** (`.mill`), not in the code
 (rule G-04, as the machines in `.machine` files). The values that come with the plug-in are the router table

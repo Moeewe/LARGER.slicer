@@ -50,7 +50,7 @@ schließen. Ergebnisse werden angesehen, nicht nur gemessen.
 
 ## Weitere Dokumentation
 
-[README.de.md](../README.de.md) (Benutzerüberblick) · [OWN_MACHINES.md](OWN_MACHINES.md) (eigene Maschinen) · [MILLING_DATA.md](MILLING_DATA.md) (Schnittdaten fürs Fräsen) ·
+[README.de.md](../README.de.md) (Benutzerüberblick) · [OWN_MACHINES.md](OWN_MACHINES.md) (eigene Maschinen) · [MILLING_DATA.de.md](MILLING_DATA.de.md) (Schnittdaten fürs Fräsen) · [FISHNET.de.md](FISHNET.de.md) (Fishnet-Netze) · [SEND_TO_PRINTER.de.md](SEND_TO_PRINTER.de.md) (an den Drucker senden) · [BAMBU_AMS.de.md](BAMBU_AMS.de.md) (Bambu Lab, AMS) ·
 [GingerOne.README.md](../LARGERslicer/Resources/GingerOne.README.md) · [Grasshopper 2](../LARGERslicer.GH2/README.md) ·
 [CHANGELOG](../LARGERslicer/CHANGELOG.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
 
