@@ -1,6 +1,7 @@
 # Your own machine in LARGER.slicer
 
-LARGER.slicer knows the Ginger One and the Weber DXR on a KUKA robot. Any other machine is added
+LARGER.slicer knows the Ginger One, the Weber DXR on a KUKA robot and the Bambu Lab desktop printers
+([below](#built-in-desktop-printers-bambu-lab)). Any other machine is added
 without code: a small text file (`.machine`) for the G-code, and, if you want to see it move, a
 Rhino file (`.3dm`) with its 3D model. A robot arm comes from the library of the Robots plug-in.
 
@@ -49,19 +50,34 @@ comments. Keys and blocks:
 | `filament diameter` | `1.75` | 0 = E is a volume (pellet extruder); larger = E is a length of filament of this diameter |
 | `section` | `bead` | `rectangle` (width x height) or `bead` (squashed bead with round sides) |
 | `travel speed` | `6000` | mm/min for moves without extrusion; 0 = the highest speed of the print settings |
+| `min move time` | `50` | ms. Printing moves shorter than this are joined where the path stays within 2 % of the bead width, so a Marlin board keeps up (its buffer runs dry on very short moves and it stutters). 0 = off (default); Ginger One (Marlin): 50. Not needed for Klipper |
 | `material` | `PLA` | Written where a code says `{material}` |
 | `bed temperature` | `60` | Written where a code says `{bed}` |
 | `nozzle temperature` | `210` | Written where a code says `{nozzle}` |
 | `fan` | `100` | Percent; written as 0..255 where a code says `{fan}` (Marlin `M106 S{fan}`), as the percent where it says `{fan %}` |
 | `set <name>` | `set purge length = 40` | Any value of your own, written where a code says `{purge length}` |
 | `model` | `Template Gantry.3dm` | The 3D model (`.3dm` or `.obj`), relative to the `.machine` file |
+| `retract` | `0.8` | Filament printers: E pulled back before a travel of 1 mm or more, pushed forward before the next bead. 0 = off (default; pellet machines use Coasting and Prime instead) |
+| `retract speed` | `1800` | mm/min of the retraction |
+| `max volume rate` | `21` | mm³/s the hotend melts at most. Machine G-code slows the moves that would ask for more (as Max Volume Rate of Continuous Path; the lower of the two counts) |
+| `nozzles` | `0.2 0.4 0.6 0.8` | mm: the nozzles the machine takes. Machine G-code stops a bead it cannot lay (a 5 mm pellet bead on a desktop printer: choose a Nozzle Preset) |
+| `keep free` | `0 0 18 28` | A rectangle X0 Y0 X1 Y1 of the bed the path must stay out of (repeat the line for more); a warning names the points inside |
+| `note` | `Load the filament first.` | Shown in the info of Machine and as a remark of Machine G-code |
 
 | Block | Written |
 |---|---|
 | `[start]` | before the print |
-| `[layer]` | at every layer change; `{layer}` = number of the layer (1, 2 ...), `{z}` = its height |
+| `[layer]` | at every layer change; `{layer}` = number of the layer (1, 2 ...), `{layer0}` = the same counted from 0, `{z}` = its height, `{percent}` = share of the layers done |
 | `[after layer 2]` | once, when layer 2 is done (e.g. the fan on); any number |
 | `[end]` | after the print |
+
+In every block `{layers}` is the number of layers; `{top z}` is the highest point of the path + 0.5 mm
+and `{park z}` 100 mm above it (at most the build height minus 2 mm), for lifting the nozzle off the
+part in the end code. `{layer1 x}`, `{layer1 y}`, `{layer1 w}`, `{layer1 d}` are the corner, width and depth of
+the first layer (for a bed mesh of the print area only), `{time}` / `{minutes}` the print time, and in
+`[layer]` `{remaining}` the minutes left. Any number value works with a plus or minus: `{nozzle-20}`, `{top z+2}`.
+
+AMS (Bambu Lab): a line that starts with `{ams}` is written only when `AMS Slot` is set on `Machine`, one that starts with `{no ams}` only when it is not; `{ams slot}` is the slot counted from 0 (`AMS Slot` 4 = `T3`). The built-in P1S, P1P and X1 use it to load the filament of the slot at the start (`M620 S{ams slot}A` … `T{ams slot}` … `M621`) and to pull it back at the end (`T255`). `AMS Slot` 5 = choose on the printer: the G-code loads filament 1 (`T0`, with `M620 M` remap on) and `Machine G-code` writes a Bambu print file `.gcode.3mf` (G-code, its MD5, slice info with the filament, plate and model settings, placeholder thumbnails); started from the microSD card, the printer asks which AMS slot to use. For it the machine file sets `bambu model` (X1: BL-P001, P1S: C12, P1P: C11), `bambu printer` and `filament colour`.
 
 The same file works in LARGER.app (`kind`, `bed` with height, `model`); the app ignores the keys
 it does not use.
@@ -81,6 +97,77 @@ a curved layer can be printed with a vertical nozzle. What the machine cannot pr
 ("NOT PRINTABLE on Template Gantry [Gantry (X, Y, Z)]: 12 layer(s) lean up to 45 degrees ..."); the G-code
 is still written, so you can look at it, but do not run it. Non-planar layers on a gantry get a
 grey remark (allowed, worth knowing): check the head against the part in `Printer Simulation`.
+
+---
+
+## Built-in desktop printers: Bambu Lab
+
+For printing a large part scaled down on a desktop printer (0.4, 0.6 or 0.8 mm nozzle, flat or gently
+non-planar), `Machine` lists **Bambu Lab · P1S, P1P, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L**. They are
+`.machine` files inside the plug-in (`LARGERslicer/Resources/Machines`, read like your own files;
+the `Definition` output of `Machine` shows the text, so you can save a copy and change it).
+
+**How to use them**
+
+1. Scale your part to the size you want on the desktop bed (Rhino `Scale`), put it on the bed:
+   0, 0 is the front left corner of the plate.
+2. `Print Settings` → `Nozzle Preset`: choose the filament nozzle that is screwed in
+   ("0.4 mm nozzle, filament printer ..."): bead 0.42 / 0.62 / 0.82 mm and layer 0.2 / 0.3 / 0.4 mm as
+   in Bambu Studio's standard profiles; Resolution becomes 0.3 mm. Speed 50 mm/s (the default) is a
+   good start; `Min Layer Time` (Continuous Path) about 8 s for small layers.
+3. Slice as usual, `Machine` → the Bambu model, `Machine G-code` → `Save G-code`.
+4. Copy the `.gcode` file to the **top folder of the microSD card**, put it into the printer and start
+   it on the screen. Load the filament on the spool holder by hand first.
+
+**What the files do** (values from the Bambu Studio profiles on GitHub, `resources/profiles/BBL`):
+
+| | P1P / P1S / X1 Carbon / X1E | A1 | A1 mini |
+|---|---|---|---|
+| Build volume | 256 × 256 × 250 mm, CoreXY (`gantry`) | 256 × 256 × 256, `bedslinger` | 180 × 180 × 180, `bedslinger` |
+| Start | Bambu Studio's start template, condensed: homing, nozzle wipe and scrub, mechanical check, bed mesh **of the first layer**, load line on the bed at the front (Y 1 to 11) | the same for the A1: purge at the left, wiper brush, bed mesh, prime line on the front edge | as the A1, with the A1 mini coordinates |
+| Kept free | the cutter corner (0 to 18 × 0 to 28 mm) and the load line strip (Y 0 to 12): a warning names points inside | – | – |
+| Extrusion | filament 1.75 mm, factor 1, bead section, relative E (`M83`, Bambu needs it), 0.8 mm retraction before travels of 1 mm or more | same | same |
+| Limits | 15 mm³/s (between generic PLA 12 and Bambu PLA Basic 21), travel 200 mm/s | same | same |
+| Temperatures | PLA 220 / bed 55 (Textured PEI), part fan 100 % from layer 2 | bed 65 | bed 65 |
+| Plate | `set plate z trim = -0.04` for the Textured PEI plate; 0 for smooth PEI and cool plate | -0.02 | -0.02 |
+| Progress | header with time and layer count, `M73 L`, `M991` (layer notify), `M73 P R` at every layer | same | same |
+
+**P2S, H2S, A2L** (the newer single-nozzle printers) use Bambu Studio's templates of 2026 as they are,
+resolved for one PLA spool in **filament slot 0** (the way Bambu Studio writes a one-spool file): the
+firmware macros for homing, wipe (`G150`) and load line (`G130`), the material load (`M620 S0A` … `T0` …
+`M621 S0A`), the chamber cooling for PLA (H2S), the bed mesh of the first layer. Left out: calibration,
+buzzer, timelapse, air purification, the obstacle scan under the bed for prints over 145 mm, the
+special branches for 0.2 and 0.8 mm nozzles (a slightly different flush) and the per-layer fan ramp of
+the P2S. `{nozzle diameter}` is the nozzle of the print settings.
+
+| | P2S | H2S | A2L |
+|---|---|---|---|
+| Build volume | 256 × 256 × 256, CoreXY | 340 × 320 × 340, CoreXY | 330 × 320 × 325, `bedslinger` |
+| Kept free | load line, X 98 to 142, Y 0 to 3 | X 248 to 292, Y 0 to 3 | X 143 to 187, Y 0 to 3 |
+| Plate trim (textured / smooth) | 0.01 / 0.03 | -0.01 / 0 | -0.04 / -0.01 |
+| File | USB drive | USB drive | microSD card or USB drive |
+
+Left out of the start code (P1, X1, A1): the AMS (filament change, `M620`/`M621`), the X1 lidar and flow
+calibration, the buzzer, timelapse. **Min Move Time is off**: the Bambu firmware takes the short moves
+Bambu Studio itself writes; no stutter was reported for the speeds used here (a forum report of an A1
+stuttering on circles of very short travel moves at high speed is the only one found).
+
+**Non-planar.** The nozzle stays vertical; the files carry `head = 0.5 40 4 30` (nozzle tip radius,
+cone angle, cone length, head radius: about 4 mm of nozzle below a head of 30 mm radius, **estimated,
+not measured**). With it, `Machine G-code` runs the head check of `Non-Planar Check` itself: layers
+whose height changes by more than about 4 mm within 30 mm (roughly 7 degrees between neighbouring
+beads) are **NOT PRINTABLE**. Tested: a head sliced along its own surface collides everywhere (as
+expected for a desktop head); a saddle-topped hull with a gentle top (about 5 degrees) passes.
+Measure your hotend (how far the nozzle tip stands below the fan duct) and set `head` in your copy.
+
+**Known limits.** Plain `.gcode` is documented by Bambu only through the `.gcode.3mf` of Bambu
+Studio; plain files start from the screen of the X1, P1 and A1 (forum and staff reports). Bambu Studio
+cannot send a plain `.gcode` over the network. A P1 with an AMS attached may refuse an external-spool
+file (error 07FF-2000-0002-0004): unplug the AMS. **Not included:** the two-nozzle printers **H2D,
+H2D Pro and X2D** (their start code maps the filament to one of two nozzles, heats, wipes and
+calibrates both: one nozzle alone cannot be set up safely without a printer to test on) and the
+hotend changers **H2C, H3C, P3C**. None of the files has run on a printer yet: stay at the printer
+for the first layer of the first print.
 
 ---
 

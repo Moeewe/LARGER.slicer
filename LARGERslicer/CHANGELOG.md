@@ -7,11 +7,144 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.7] - 2026-12-01
+
+### Added: CNC - Own Path: paths of one's own for the Zünd, with cutter, feed and depth per path and feed per point
+- `CNC - Own Path` (GH1 and GH2): every curve is one path in machine coordinates (X, Y on the table, Z 0 = table). Per curve its cutter, feed (mm/s; 0 = cutting data of the material), Depth (0 = as drawn; above 0 = laid onto the top of the plate and cut in even levels within the step down, closed curves round, open ones back and forth) and Finishing (finishing feed); `Point Feeds` gives a feed for every point of a polyline (one branch per curve). Writes the same PLT as Rough and Finish: `SP`, `XX351` tool change, `XX150`, `VS`/`VW` in cm/s, a `VW` wherever the feed changes, one file per cutter when the magazine places are not set. Stops for paths below the table, deeper than the plate or than the cutter reaches.
+- `Example 10 - Own Paths on the Zünd` in the Quick Start section (GH1 and GH2, icon) places the demo; the same as `EXAMPLE FILES/00 - ZUEND - 3D CNC MILLING/Zünd Own Path (free paths).gh` (builder `tests/ExampleBuilders/ZundOwnPath.csx`): MDF 19 mm, a groove 4 mm deep (R204-A, 3 levels), a wave drawn in 3D with 12 mm/s in its middle, the outline cut through in 9 levels (R206-A). Checked in a Rhino 9 slot: READY, about 7 min, `VW1.2` in the middle of the wave, the outline down to Z 0.
+
+### Added: cutting data for milling as data files (Zünd router table), CNC - Cutting Data
+- The router table of the Zünd G3 L-2500 (1 kW router, FH Münster, December 2026) is in the plug-in as `.mill` data files (`LARGERslicer/Resources/Milling`, G-04): for MDF, plywood, HDF, acrylic (PMMA) and foam (Styrodur), per cutter spindle speed, feed, step down, stepover, plunge and finishing feed. Your own files in `Documents/LARGER/Milling` replace a material of the same name or add one. Guide: docs/MILLING_DATA.md.
+- Depth per pass by diameter: 2 mm → 5 mm, 3 mm → 11 mm, 4 mm → 14 mm, 6 mm → 22 mm (between two: the smaller). No level goes deeper, and the cutter reaches no deeper into the plate.
+- `CNC - Plate` → Material (now also 5 HDF, 6 acrylic, then your own) sets the values; `CNC - Rough and Finish` and `CNC - Easy Mill` fill them in where the cutter sets none: `XX150` from the RPM, `VS` from the feed (in cm/s), `VW` from the plunge, the finishing passes at the finishing feed, the levels from Step Down. Ball cutters take the flat line of their diameter at half the depth. Feed, Step Down and Stepover on `CNC - Cutter`, and values in a `.cutter` file, still win. Info says for each cutter which line it took.
+- New component `CNC - Cutting Data` (GH1 and GH2): the table of a material, the depth per pass, what a connected cutter gets; Copy puts the file into the folder to change it.
+- Cutters of the table that were missing (R205-A, R133-A, R134-A, R136-A, foam bits R219-A, R220-A) come as `.cutter` files (`Resources/Cutters`) and are in `CNC - Cutter Library`. Saved cutters write feed and RPM 0 unless set, so they follow the table.
+- Checked in a Rhino 8 slot (net7.0 build): MDF with R206-A and ball 6 gives `XX150,20000`, `VS6.25` (62.5 mm/s), plunge `VW2.5`, finishing `VS5`; roughing 3 levels of 1.53 mm, a 20 mm plate cut out in 10 levels of 2 mm; R202-A stops at 5 mm depth; a user file replaces MDF and the depth per pass. Not yet milled. The foam bits turn at 9000 RPM (the table said 100; corrected 01.12.2026). Open point: two article numbers with a digit too many (docs/MILLING_DATA.md).
+
+### Fixed: the weight follows the material of the machine
+- With `Machine` → `Material` the weight in the file head, the `.gcode.3mf` and the Info uses the density of that filament (PETG 1.27) unless Print Settings has its own density. The X1C fishnet examples and their print files are computed again with the final build.
+
+### Added: docs/FISHNET.md and the lesson of 01.12.2026; Fishnet gives the fan and first-layer advice
+- docs/FISHNET.md: how the spiral is built (knots, pitch, foot and rim, seam), the logic of material and speed (Strand Flow, Knot Flow, Net Speed, even extrusion, Knot Speed), a first layer that holds, starting values for the X1C (0.8 mm, PETG) and the Ginger One, and a table of what to change when it goes wrong. Linked from the README.
+- docs/lessons/2026-12-01-bambu-fishnet.md (and `.de.md`): what happened with the X1C rings, why, what the plug-in does now.
+- `Fishnet` Info: COOLING names the layer where the net starts and says to keep the fan off for the first 3 layers (Fan Schedule: Off For 3, Full After that layer) instead of "full fan from layer 2"; FIRST LAYER: brim on both sides, slow first layer, full start.
+
+### Added: foot check in Machine G-code; the X1C fishnet examples on the new concept
+- `Machine G-code` checks whether the part stands firmly on the bed: the first layer (with brim) spread over its outline gives the strip the part stands on. A part taller than 8 bead widths on a strip narrower than 2.5 bead widths gets a warning (filament printers; a remark on pellet printers) with what to do (brim on both sides, slow first layer, full start), and names a part fan of 50 % or more from layer 2. Checked: the 60 mm fishnet ring without brim warns (strip 1.6 mm, fan 60 % from layer 2); with a brim of 5 on both sides it does not.
+- `Fishnet Test`, `Woven Wall Test` and `Fishnet Lamp (Bambu X1C, 0.8 mm, PETG).gh` rebuilt like the variants: brim 5 on both sides, full start, first layer 0.2 mm at 6 mm/s, speed 8 mm/s, Acceleration 1000, `Fan Schedule` (off 3 layers, 90 % by layer 9), PETG. Fishnet Test is now the quick adhesion test (ring 60 x 10 mm, about 15 min, Send to Printer on AMS slot 1); Woven Wall a ring 60 x 12 mm; the lamp keeps its shell with smaller, slower waves (amplitude 0.8 mm, wave 10 mm, net 4 mm/s, about 3 h). Path tests (1443 cases) unchanged by the speed factor and Min Speed changes.
+
+### Changed: X1C fishnet tests reworked after loose rings; Machine Acceleration
+- Logic analysis of the rings that came loose on the X1C: (1) Short Start homes Z with the cold, unwiped nozzle, so old filament on the tip lifts the 0.2 mm first layer; (2) a ring one bead wide stands on 0.82 mm; (3) 90 % fan from layer 2 cools the foot and lifts it; (4) too fast (first layer 15 mm/s, Bambu acceleration 10000 mm/s2 on fine waves).
+- `Machine` → `Acceleration` (mm/s2, GH1 and GH2): M204 S after the start code for the whole print. Short Start now warns (not just a remark) that it homes Z with the cold nozzle.
+- `Fishnet Variants (Bambu X1C, 0.8 mm, PETG).gh`: six rings 60 mm across, 20 mm high; full start, brim 5 beads on both sides, no skirt, first layer 0.2 mm at 6 mm/s, foot 8 mm/s, net 3 mm/s (4 mm/s for 4-6), Acceleration 1000, `Fan Schedule` off for 3 layers then rising to 90 % by layer 9. Measured: layer 1 2134 mm of brim and ring at 6 mm/s, net 0.65 mm2 at 3 mm/s, about 22 min per ring.
+
+### Added: Fishnet Knot Speed and even extrusion; X1C variants 5 (taut string) and 6 (full, slow knots)
+- `Fishnet` → `Knot Speed`: the speed at the knots as a factor (0.5 = half speed to weld onto the lap below), the free spans at `Net Speed`. A path can now carry a speed factor per point (`Toolpath.SpeedFactors`, kept through Start and End and the output steps); Machine G-code applies it after the volume cap.
+- Even extrusion: the net laps carry varying material (the net opening, Knot Flow); Fishnet lowers Min Speed to 1.5 mm/s, so the volume limit slows every move that carries more and the extruder pushes an even amount per second. Before, Min Speed (5 mm/s) stopped it and the knots of variant 2 ran at 5.2 instead of 3.2 mm3/s. Measured in the G-code: V1-V3 3.2 mm3/s everywhere, knots of V2 (1.0 mm2) at 3.2 mm/s. Info says it (EVEN EXTRUSION).
+- X1C variants (PETG): 5 thin taut strings (Strand Flow 0.9, Knot Flow 1.3, Knot Speed 0.65, its own Machine at 240 degC), 6 full strands like 1 with spans at 6 mm/s and knots at 3.3 mm/s.
+
+### Fixed: Start and End: the link from skirt or brim into the part crossed the first lap of a spiral
+- A spiral (Fishnet, or any path that closes its first lap without a seam gap) climbs onto its own start at the end of the first lap. Where the wall leans outwards, that climb passes a hair outside the start, over the link that comes in from the skirt or the outer brim. A move carries one amount of material along its whole length (the G-code lays its mean height), so the bead of the climb hung down into the link: one crossing in the first layer, on some start angles and not on others (X1C Fishnet variants 2 to 4; with skirt and brim together it was the brim's link). `Start and End` now cuts such a climb just before the link (one point more on the same line), so the piece over the link carries only the little height it has there and lies on it. Where a climb would run through the link lower down, the link comes in square or slightly from ahead instead of on the slant.
+- Checked: a Fishnet ring (net, knots, hooks; four start angles; skirt, outer brim, both, one and two skirt loops; first layer 0.4 and 0.2 mm), 120 G-code files: crossings 60 -> 0, too close and double unchanged (within 1 mm). Path tests (1443 cases): 1438 G-code files unchanged; in the 5 changed ones (tube, vase) the G-code check finds no more than before (vase with brim: too close 46 -> 30 mm, double 2 -> 0 mm).
+
+### Added: Material presets on Machine (PLA, PETG, ABS, ASA, TPU, PC, PA), Nozzle Temperature and Fan; X1C examples on PETG
+- `Machine` → `Material` on a filament printer sets nozzle and bed temperature, part fan, density and the AMS flush temperature and speed after Bambu Studio's generic profiles (`MachineDefinition.FilamentPresets`). New inputs `Nozzle Temperature` and `Fan` (%), added at the end (GH1 and GH2). P1S, P1P, X1C / X1E files: the AMS flush line uses `{flush speed}` and `{flush temp}` (PLA 523.843 / 240 as before), the density `{filament density}`; the `.gcode.3mf` writes the density too.
+- X1C examples renamed from "PLA" to "PETG" (`Fishnet Lamp`, `Fishnet Test`, `Woven Wall Test`, `Fishnet Variants (Bambu X1C, 0.8 mm, PETG).gh`): Material PETG (255 / 70 degC, GFG99, 1.27); the variants with Fan 90 %. docs/BAMBU_AMS.md has the preset table.
+
+### Added: picture of the print on Bambu printers, also for non-planar paths; Bambu files after the AMS research
+- The `.gcode.3mf` holds a picture of the print drawn from the G-code itself (GcodePreview.cs): the extruding moves as shaded tubes in the filament colour, seen from the front at an angle (`plate_1.png` 512 px, `plate_1_small.png`, `top_1.png` from above). Bambu Studio cannot show non-planar paths; this picture shows them. Plain G-code (all printers but the Ginger) gets the same picture as a thumbnail block in its head (`; thumbnail begin 300x300 ...`), read by Bambu, Prusa, Klipper web pages and OctoPrint plug-ins. Plain C#, no System.Drawing.
+- Bambu package: filament lists in `project_settings` padded to 5 (4 AMS slots and the external spool), `nozzle_type`, `printer_variant`, `default_filament_profile`. P1S, P1P, X1C / X1E machine files: `set nozzle type` (P1 stainless steel, X1 hardened steel), `; max_z_height` in the header and `; nozzle_type` in the config block.
+- Send to Printer (Bambu LAN): `ams_mapping` padded to 5 and `ams_mapping2` (`{ams_id, slot_id}`, external spool `{255, 0}`), as Bambu Studio sends them.
+- X1C examples (Fishnet Lamp, Fishnet Test, Woven Wall Test, Fishnet Variants): first layer 0.2 mm instead of 0.4 mm, so the 0.82 mm line is pressed onto the plate and sticks.
+- docs/BAMBU_AMS.md: the AMS modes, the package, the mapping, AMS 2 Pro / HT and several AMS units, what the printer checks.
+
+### Changed: Fishnet foot with normal values, Net Speed; fixed: sideways bead height, bead room
+- `Fishnet` → `Net Speed` (mm/s): only the net laps run this slow (through Max Volume Rate on their heavier strand), foot and rim keep the print speed. The extra strand material now comes in with the square of the opening, once the meshes are open (no excess while the laps still lie almost on each other).
+- Fixed: sideways (`Direction` 1) gave the laps almost no material (the bead height still subtracted the amplitude, as for the net). Fishnet paths are left out of the bead-room cut against the lap below (`PrintSettings.HeightsFromLapBelow`): the laps cross it on purpose.
+- X1C variants: skirt, a 3 mm foot with the flat bead at about 11 mm/s, then 2.2 x the material at 5 mm/s. Skirt and brim together gave a crossing at the join, and the skirt-to-part link could cross the first lap: fixed (see "Start and End: the link from skirt or brim into the part crossed the first lap of a spiral").
+
+### Added: Fishnet, Send to Printer and the Bambu inputs in Grasshopper 2; overviews
+- Grasshopper 2: `Fishnet` and `Send to Printer` (with their icons), `Machine` → `AMS Slot` and `Short Start`, `Machine G-code` writes the `.gcode.3mf` when the slot is chosen on the printer.
+- README (component table, Fishnet section), docs/FEATURES.md and docs/EXAMPLES.md list Fishnet, Send to Printer, the Bambu inputs and the new example files.
+
+### Added: Fishnet Curl and Knot Flow; four X1C variants
+- `Fishnet` → `Curl`: the lap also runs back and forth along itself with the wave (0.8 to 1 = hooks / scales like knitted stitches, above 1 small loops). `Knot Flow`: more material where a lap lies on the lap below (a blob that welds the knot, as in the G-code of fishnet prints).
+- Example `Fishnet Variants (Bambu X1C, 0.8 mm, PLA).gh`: net, net with knots, hooks, twill (sideways with drift), each a ring 80 mm across, 5 mm/s, about 20 min.
+
+### Changed: Fishnet strands are round (Strand Flow)
+- `Fishnet` → `Strand Flow`: the net laps are extruded as a round strand one bead wide (pi w^2/4) instead of a flat bead w x knot height, so the strands that hang free between the knots are full (0.8 mm nozzle: 0.528 instead of 0.294 mm2, 0.22 mm of filament per mm). 0 = automatic; sideways 1.0. Foot, first climbing lap and rim keep the flat bead; the info states the section.
+- X1C tests at 5 mm/s (10 was still too fast on the printer): fine net 30 mm (about 38 min) and woven wall 15 mm (about 48 min); example `Woven Wall Test (Bambu X1C, 0.8 mm, PLA).gh` added.
+
+### Added: Fishnet Direction (sideways weave); Bambu filament head and config block in the G-code
+- `Fishnet` → `Direction`: 0 = net (laps swing up and down, open meshes), 1 = sideways (every lap swings out of the wall and back, half a wave against the lap below: a closed wall woven like chain mail, as the McNeel forum "mesh net" vase).
+- The X1C fishnet test is now fine and slow after the first print (moves far too big and fast): amplitude 0.6 mm, a wave every 8 mm, 10 mm/s, 30 mm high.
+- Bambu Lab P1S, P1P, X1: the G-code head carries the filament totals and `; filament: 1`, the end a CONFIG_BLOCK with `filament_type`, `filament_colour`, `filament_ids`, `nozzle_diameter` and `printer_model`, as Bambu Studio writes them, so the printer can map the filament to the AMS (the printer had said the AMS was not supported). New placeholders `{filament length}`, `{filament weight}`, `{filament volume}`, `{filament id}`, `{nozzle diameter}`. The .gcode.3mf also gets `filament_map`, diameter and density in the project settings and a `filament_sequence.json`.
+
+### Added: Send to Printer (network)
+- New component `Send to Printer` (Slicer): writes the G-code for the connected Machine and sends it to a printer in the local network, and starts it. Bambu Lab in LAN mode with Developer Mode (FTPS upload to the card, MQTT start with the AMS slot), Bambu Lab through Bambu Connect (no Developer Mode), Klipper/Moonraker (Elegoo Neptune 4, Sovol, Voron, Creality with Moonraker), Prusa with PrusaLink (digest login), OctoPrint, Creality stock firmware (K1, K2) and Elegoo Centauri Carbon (SDCP). Optional input `G-code` for ready G-code (Desktop G-code). One click sends once. See docs/SEND_TO_PRINTER.md.
+- Tested against local test servers (HTTP printers, and Bambu FTPS + MQTT over TLS); not yet on real printers; the Creality and Elegoo websockets not tested yet.
+- The Fishnet test example has it, set for Bambu LAN with AMS slot 4 (address, access code and serial to fill in).
+
+### Added: Short Start on Machine, Fade on Fishnet; fixed: fishnet seam, AMS remap with a fixed slot
+- `Machine` → `Short Start` (Bambu Lab P1S, P1P, X1): heat, home, load the filament, purge line; no nozzle wipe, no bed levelling (the mesh measured last time), no vibration check, no long flush. For a clean, level plate and the right filament. In `.machine` files the block `[start short]`.
+- A fixed `AMS Slot` (1 to 4) no longer switches the AMS remap on (`M620 M` only when the slot is chosen on the printer): a plain .gcode with remap on but no mapping may load nothing.
+- `Fishnet` → `Fade`: height over which the net opens (0 = two laps; one lap pitch = straight into the net). The amplitude now follows the lap count instead of the height, so the seam has no step any more (before up to 0.7 mm when the net opened quickly); the rim lap ends where its bead would get thinner than 40 % (the nozzle no longer runs on over the lap below).
+- Example `Fishnet Test (Bambu X1C, 0.8 mm, PLA).gh`: 60 mm high, straight into the net, short start, about 9 min.
+
+### Added: choose the AMS slot on the printer (Bambu print file .gcode.3mf)
+- `AMS Slot` 5 on `Machine` = choose on the printer: the G-code loads filament 1 with remap on (`M620 M`, `T0`), and `Machine G-code` writes a `.gcode.3mf` like Bambu Studio (plate G-code with its MD5, slice info with the filament, plate and model settings, project settings, placeholder thumbnails; layout after Bambu Studio 2.x and the MIT packer bambox). From the microSD card the printer then shows the filament and asks for the slot. Not yet tried on a printer; the X1C example also keeps a plain .gcode with a fixed slot.
+- The Fishnet X1C example uses it.
+
+### Added: AMS Slot on Machine (Bambu Lab P1S, P1P, X1)
+- `Machine` has a new input `AMS Slot` (1 to 4 from the left; empty = the external spool holder). The start code of the P1S, P1P and X1 then loads the filament of that slot with the Bambu Studio steps (`M620 S{ams slot}A`, `T{ams slot}`, `M621`) and the end code pulls it back into the AMS (`T255`). In `.machine` files a line that starts with `{ams}` is written only with an AMS slot, one with `{no ams}` only without (docs/OWN_MACHINES.md).
+- Example `Fishnet Lamp (Bambu X1C, 0.8 mm, PLA).gh`: a lamp shade 150 mm high as a fishnet, 0.82 mm line, 0.4 mm knots, AMS slot 4, about 22 min, 12 g; the G-code comes straight from it.
+
+### Added: Fishnet (non-planar net from an outer shell)
+- New component `Fishnet` (Slicer): an outer shell (vase, lamp shade, tube) printed as one spiral whose laps swing up and down (a sine in Z), every lap half a wave against the one below. The laps touch only at the knots (a trough lies exactly one bead height on the crest below), in between the bead spans free and the meshes stay open, like a net or a weave. `Drift` turns the rows diagonal. Closed bands at the foot and the rim; the net grows and fades over two laps; the first climbing lap starts at 40 % (no jump in amount).
+- Inputs: Amplitude (meshes about 4 x as high), Wavelength (0 = 10 x amplitude, the nozzle climbs at most about 35 degrees), Drift, Base Height, Top Height, Knot Height, Start Angle. Info gives laps, knots, mesh size, the steepest climb and the cooling advice; warnings for steep climbs and long free spans.
+- Example `Fishnet Lamp (Ginger One Marlin, non-planar).gh`: a lamp shade 250 mm high, bead 4 mm, knots 2 mm, amplitude 3 mm, Drift 0.1, first layer 2 mm, brim 4, Fan Schedule 100 % from layer 2: 43 laps, 27 knots per lap, about 42 min. The free spans must stiffen in the air: full fan and not too fast.
+
+### Added: Bambu Lab printers in Machine (P1P, P1S, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L)
+- The Bambu Lab printers are in the list of `Machine` and write ready-to-print `.gcode` with `Machine G-code`, for printing large parts scaled down. They come as `.machine` data files inside the plug-in (`LARGERslicer/Resources/Machines`, G-04), read like the files of `Documents/LARGER/Machines`.
+- Start and end code: the Bambu Studio machine templates (GitHub, `resources/profiles/BBL`), condensed for one spool without AMS: homing, nozzle wipe, bed mesh of the first layer only, load or prime line, layer progress (`M73`, `M991`), a header with time and layer count. AMS change, X1 lidar and flow calibration left out. Not yet run on a printer.
+- The newer single-nozzle printers P2S, H2S and A2L use their 2026 templates with the firmware macros (wipe `G150`, load line `G130`), resolved for one PLA spool in filament slot 0 with the material load (`M620 S0A` … `T0`) kept, as Bambu Studio writes it; new placeholder `{nozzle diameter}`. Left out: the two-nozzle H2D, H2D Pro, X2D (filament-to-nozzle map, both nozzles heated and calibrated) and the hotend changers H2C, H3C, P3C.
+- Filament 1.75 mm, extrusion factor 1, bead section with round sides, relative E, retraction 0.8 mm before travels of 1 mm or more, the hotend's volume rate as a limit (moves that would ask for more run slower).
+- New `Nozzle Preset` entries for filament nozzles 0.4 / 0.6 / 0.8 / 0.2 mm with the line width and layer height of the Bambu Studio standard profiles (0.42/0.2, 0.62/0.3, 0.82/0.4, 0.22/0.1 mm); they set Resolution to 0.3 mm when it is coarser. `Installed Nozzle` lists the same sizes.
+- New `.machine` keys: `retract`, `retract speed`, `max volume rate`, `nozzles`, `keep free`, `note`, `head`; new placeholders `{layers}`, `{layer0}`, `{percent}`, `{remaining}`, `{time}`, `{top z}`, `{park z}`, `{layer1 x}` / `{layer1 y}` / `{layer1 w}` / `{layer1 d}` (the first layer's box, for a bed mesh of the print area) and number arithmetic such as `{nozzle-20}` (see docs/OWN_MACHINES.md).
+- `Machine G-code` now says NOT PRINTABLE when the bead is far too big for every nozzle of the machine (a pellet bead of 5 mm on a desktop printer), warns when the path enters a zone the machine keeps free (the cutter corner of the P1/X1), and - for machines that know their head - checks non-planar paths for head collisions by itself (Bambu: estimated head, about 4 mm of nozzle below a 30 mm head: a head sliced along its surface is refused, a gently non-planar top passes).
+- Tested in a Rhino 9 slot with the GH1 components (Print Settings with the new presets → Slice → Walls → Continuous Path → Start and End → Machine → Machine G-code): the head of Example 7 scaled to each bed, nozzles 0.4 / 0.6 / 0.8, flat, following its surface, and a saddle-topped hull; 35 files: no NaN or F0, every printing move on the bed and out of the kept-free zones, E per mm as the bead section says, at most 14.7 mm3/s.
+
+### Fixed: Ginger One bed levelling switched on after the last homing
+- The Ginger start code switched bed levelling on (`M420 S1`) before the final `G28`. Marlin switches levelling off when it homes ("By default G28 disables bed leveling", marlinfw.org G28), so unless the firmware restores it, the print ran without the bed mesh. `M420 S1` now comes right after the final `G28`, as in the head printed in 2024. Applies to `Machine G-code` (Ginger One (Marlin)) and `Ginger G-code`; the quick start guide shows the same order.
+
+### Added: Min Move Time - fewer, longer moves so the Ginger's Marlin board keeps up
+- Marlin plans the moves on the machine's own board. When the moves are very short it cannot keep up: its buffer runs dry, it slows down, and the pellet extruder makes blobs. Files that printed cleanly on the Ginger One had about 50 ms per move; the example "Box with lid" had 89 % of its moves under 20 ms.
+- A machine can now ask for a minimum move time (`min move time = 50` in a `.machine` file; built in for the Ginger One (Marlin): 50 ms). `Machine G-code` and `Ginger G-code` join short printing moves, but only where the path stays within 2 % of the bead width and role, width, height, flow and tool axis stay the same. The speed is not changed; the amount of material changes only by the chords (box: -0.2 %).
+- Box with lid: 35 010 -> 16 725 moves; stretches where 16 moves in a row average under 20 ms: 44 % -> 0 %. Vase: moves under 20 ms 7.6 % -> 0.2 %. A circle of radius 100 mm at 0.5 mm points: 3 769 -> 633 points, at most 0.011 mm off.
+- A note tells how many moves were joined; a warning names the share of the print where the board may still not keep up (tight curves), with what to do.
+
+### Added: Ginger One maintenance guide (German and English)
+- `README GINGER 01 MAINTENANCE GUIDE GERMAN.md` / `ENGLISH.md` next to the Ginger quick start guide: what to do when the Z axis only hums (oil and grease the lead screws, level the frame by hand, first run without homing), bed levelling and Z offset, the upper heating zone (set 240-250 degC for a real 205-210 degC), saving settings in Marlin, nozzle change, maintenance intervals and open points.
+- The quick start guide links it from its contents, the heating system, bed levelling and two new rows of its problem table.
+
+### Added: Example 0 - How Grasshopper Works, and a note HOW IT WORKS in every example
+- `Example 0` (Quick Start section, Grasshopper 1 and 2) is for people who never used Grasshopper: eight short steps (moving around, components and their colours, wires, values, your own part, looking at results, saving files, what to do when nothing happens). In Grasshopper 1 a small live chain stands beside it (a part, a slider, `Easy Slicer`, the report), every piece labelled; drag the slider and the path changes.
+- Examples 1 to 8 each have a yellow note HOW IT WORKS / SO GEHT ES on their left (Grasshopper 2: a text note): what you see, what to try first, how your own part gets in, where the file goes.
+
+### Added: CNC - Easy Mill (Grasshopper 1 and 2)
+- The simplest way to mill on the Zünd G3: model and measured plate in, a status line and the PLT out. Cutters, magazine places and holding are chosen as at the FH Münster machine (R206-A roughs, ball 6 mm by hand, cut out with 4 tabs up to a 22 mm plate, a thicker plate keeps the part). Same engine and messages as CNC - Rough and Finish. Tested with a 20 mm plate (cut out, about 56 min), a 40 mm plate (stays in the plate) and a plate too small (STOP with the size needed).
+
 ### Changed: Weber DXR25 extrusion factor 1.0, Weber nozzle table, lessons of the machine test
 - The DXR25 machine profile uses factor 1.0 (was 1.128, an old Cura value): of the three walls printed on 30.11.2026 (PETG, 230 degC, D3mm_lang) the 1.0 wall was clean, 1.128 and 1.258 bulged. Measure the wall and refine.
 - `Installed Nozzle` names the Weber nozzle and its effective outer diameter (D1/D2/D3/D4/D6/D8mm_lang: 2/3/4/5/7/9 mm, from the machine's nozzle table).
 - `docs/lessons/2026-11-30-weber-machine-test.md` (and `.de.md`): what happened at the machine, why, what the plug-in does now, what to watch.
 - Example `Head (Robot, DXR25).gh`: Min Layer Time 20 s, short laps 30 s, Min Speed 10 mm/s, fan 100 %, PETG 230/80 degC, 3 mm nozzle (45 s and 5 mm/s were far too slow; the head bulged).
+
+### Fixed: first layer speed and material on leaning laps (Ginger head)
+- Ginger One: Machine G-code warns when the first layer lies lower than 1.8 mm (best 2 mm; closer, the pellet nozzle drags over the bed). The Ginger head examples now start at 2.0 mm (2024: 0.9 mm).
+- `First Layer Speed` may again be faster than the print speed (from 2.0.4 it was capped at it): the Ginger head lays its brim at 25 mm/s again, as in 2024, instead of 11.1 mm/s. A speed set for a kind of line in Print Tuning still caps it.
+- Paths that follow the surface (shell law): the bead-room step of Start and End no longer counts the lap directly below as taken. The bead height is already the height above that lap, so from 2.0.1 the leaning laps lost material twice: on the leaning laps 3 to 5 %, at the crown up to two thirds (E/mm 0.28 instead of about 0.5). Flat layers are unchanged (path tests: 1 443 cases identical).
+- Example `Head (Ginger One Klipper, non-planar).gh` now prints the head with the numbers of the 2024 print, like the Marlin example: bead 4 mm, layer 1.75 mm, first layer 0.9 mm at 25 mm/s, 11.1 mm/s, Min Layer Time 40 s, brim 7, the same head (before: 50 mm/s and no Min Layer Time, about 4.5 s per lap).
 
 ### Fixed: blob and strings where the first layer turns into the second (pellet extruders)
 - Seen on the head printed on the Weber DXR (30.11.2026): where the flat first layer ended, the material dropped from a full bead to nothing and the speed from 20 to 5 mm/s at once (the second layer slowed for Min Layer Time). A pellet extruder cannot follow that: it pushed out a blob and pulled strings.

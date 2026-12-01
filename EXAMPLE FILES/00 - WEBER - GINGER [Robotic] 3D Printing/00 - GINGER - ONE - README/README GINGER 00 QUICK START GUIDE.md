@@ -23,6 +23,7 @@
 9. [Material Handling & Settings](#material-handling--settings)  
 10. [Pellet Extrusion Fundamentals & E-Value Conversion](#pellet-extrusion-fundamentals--e-value-conversion)  
 11. [Troubleshooting During Printing](#troubleshooting-during-printing)  
+    - Maintenance (Z axis, levelling, temperatures, saving settings): `README GINGER 01 MAINTENANCE GUIDE ENGLISH.md` / `GERMAN.md`  
 12. [Start & End G-Code](#start--end-g-code)  
 13. [Credits](#credits)  
 
@@ -114,6 +115,7 @@ The first house definition (V1, with the Robots plug-in) is archived in `EXAMPLE
 ### Heating System
 - **Extruder Heating**: On the **right-hand display**, set the target temperature using the rotary knob or touchscreen. 
 - Activate the heating system and wait until the **target temperature is reached** before moving forward.
+- The **upper zone** loses a lot of heat: set it to about **240–250 °C** so it really reaches **205–210 °C**. Below 205 °C the extruder motor loses steps and clicks. Do not set the other zones too hot, or the material gets too liquid (maintenance guide, section 7).
 
 ### Production Plate Template
 
@@ -455,7 +457,8 @@ The mathematical relationship for pellet extrusion follows these principles:
 
 1. Auto-level and save Z-offset in EEPROM.  
 2. Manually verify frame level; adjust each Z-motor if uneven.  
-3. Ensure your start/end G-codes match your firmware's bed-level commands.
+3. Ensure your start/end G-codes match your firmware's bed-level commands. In Marlin, `G28` switches bed levelling off ("By default G28 disables bed leveling", marlinfw.org G28): `M420 S1` must come **after** the last `G28`. The mesh must be saved first (`M500`, Configuration → Save). To check: send `M420 V` after homing; it prints the saved mesh.
+4. After every change (levelling, Z offset), press **Save** at the bottom of **Configuration**, or it is lost when the printer is switched off. Step by step: `README GINGER 01 MAINTENANCE GUIDE ENGLISH.md` (sections 3–6).
 
 ### Common Problems & Remedies
 
@@ -468,6 +471,8 @@ The mathematical relationship for pellet extrusion follows these principles:
 | **Hissing/Steam at Nozzle**      | – Dry pellets/flakes completely before use                                                        |
 | **Poor Surface Quality**         | – Verify material dryness<br>– Fine-tune extrusion temperature                                      |
 | **Nozzle Collision / Crash**     | – Increase part clearance or redesign features<br>– Re-check bed leveling & Z-offset               |
+| **Z axis does not move up, motors hum** | – Lead screws too stiff: oil and grease them, check the frame sits in its pockets, level the frame by hand (maintenance guide, sections 1–4)<br>– There is no upper end stop: never move Z above about 980 mm |
+| **Extruder motor clicks, loses steps** | – Upper heating zone below 205 °C: set it to 240–250 °C (maintenance guide, section 7) |
 
 ---
 
@@ -503,10 +508,8 @@ G91
 G1 F200 Z10
 G90
 
-; Home X/Y and bed-level
+; Home X/Y
 G28 X0 Y0
-M420 S1
-; G29 F150 L150 R300 B300    ; custom bed-level area
 
 ; Extruder ready tone
 M300 P200
@@ -514,8 +517,9 @@ G4 P500
 M300 P200
 M0 Click if EXTR. READY
 
-; Final home
+; Final home, then bed levelling on (G28 switches it off)
 G28
+M420 S1
 G90
 G1 F200 Z2
 G92 E0

@@ -42,6 +42,10 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | The FH Münster cell in 3D (floor, pedestal, bed, fence, glass, walls); own cells from a .3dm | Cell Geometry | released |
 | Your own machine: a `.machine` text file plus a `.3dm` with the layers Frame, Bed, Z, Y, X, TCP; it moves in the simulation | Machine, Machine Profile | released |
 | Desktop test print: the same path scaled down for Bambu Lab, Prusa, Creality, Elegoo | Desktop Test Print | released |
+| Bambu Lab P1P, P1S, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L as machines: ready-to-print .gcode from the Bambu Studio start/end templates, filament nozzle presets 0.2–0.8 mm, bed, cutter-corner and head checks (not yet run on a printer) | Machine, Machine G-code, Print Settings (Nozzle Preset) | next |
+| Bambu Lab: AMS slot fixed (1-4) or chosen on the printer (writes a .gcode.3mf print file with the filament for the AMS mapping), short start without wipe, levelling and vibration check | Machine (AMS Slot, Short Start), Machine G-code | new in 2.0.7, first prints on the X1C |
+| Send the print over the local network and start it: Bambu Lab (LAN with Developer Mode, or Bambu Connect), Klipper/Moonraker, Prusa (PrusaLink), OctoPrint, Creality stock firmware, Elegoo Centauri Carbon | Send to Printer | new in 2.0.7, tested against local test servers, not yet on printers |
+| Bambu Lab two-nozzle printers on one nozzle (H2D, H2D Pro, X2D) | – | idea |
 | Extrusion as numbers, not code: E = section × length × flow × factor per machine | Machine Profile | released |
 | Materials with start values (PETG, rPETG, PLA), own materials, material factor from measured widths | Material, Material Factor | released |
 | Robots hanging from the ceiling or on a gantry rail, safety zones beside the fence for braking distances | – | idea |
@@ -59,6 +63,7 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | One continuous path: layered or spiral, seam modes, bridges between shells, min layer time, max volume rate | Continuous Path | released |
 | Round corners, skirt, brim and exit move | Round Corners, Start and End | released |
 | Textures in the wall (knit, pixels, ribs, waves, loops, a picture) | Surface Pattern | released |
+| Nets and woven walls from a shell: laps that swing up and down (open meshes, knots) or sideways (woven), drift, hooks (curl), knot blobs, round free strands | Fishnet | new in 2.0.7, tested in G-code, first prints on the X1C |
 | Self-supporting check, envelope and best build angle; support fins | Self Support Check, Self Supporting Envelope, Best Angle, Support Fins | released |
 | Curve tools: continuous fills from your own outlines | Curve Fill …, Curve Continuous Path, Curve Bridge … | released |
 | Extrusion and speed from the local layer height and bead width | Extrusion and Speed | released |
@@ -94,6 +99,8 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Print Tuning: speeds by line type (wall, infill, bottom, skirt, support), coasting, prime, travel lift; followed by Machine G-code, DXR and KUKA | Print Tuning | released |
 | Fan Schedule for G-code machines (M106 S0-255 / M107 after the layers) | Fan Schedule, Machine G-code | released |
 | Own flat and ball cutters in CNC - Cutter (Cutter 6 and 7), Module 11/21/31 for every cutter | CNC - Cutter | released |
+| Paths of one's own for the Zünd: cutter, feed and depth per curve, feed per point, PLT | CNC - Own Path | next |
+| Cutting data as .mill files (material x cutter: RPM, feed, plunge, finishing feed, step down, stepover; depth per pass by diameter), from the Zünd router table; own files in Documents/LARGER/Milling (docs/MILLING_DATA.md) | CNC - Plate, CNC - Cutting Data, CNC - Rough and Finish, CNC - Easy Mill | next |
 | Infill Ribs filters crossing drawn curves (rows Spacing and Meet) | Infill Ribs | released |
 | Bottom Fill closes the top (Top Layers) | Bottom Fill | released |
 | Design Rules from the Print Settings (CO90 exactly as Walls prints it), output Layer Range | Design Rules | released |

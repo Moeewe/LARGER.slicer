@@ -51,6 +51,14 @@ layer is exactly one closed wall.
 Calculator` no longer scales F by segment length; F only drops for a whole layer (Min Layer Time,
 Short Lap Time) or a move (Max Volume Rate), never below Min Speed. F0 is never written.
 
+**Fewer, longer moves for Marlin boards (Min Move Time).** The Ginger One (Marlin 2.1.1 on a BTT SKR
+Pro) printed cleanly from files with about 50 ms per move; newer files had up to 89 % of their moves
+under 20 ms, where Marlin's buffer runs dry and it slows down. A machine can ask for a minimum move
+time (Ginger One: 50 ms): short printing moves are joined, but only where every left-out point stays
+within 2 % of the bead width and has the same role, width, height, flow and tool axis. The speed is
+never lowered for it (constant speed); tight curves keep their short moves, and a warning names the
+stretches where 16 moves in a row (Marlin's buffer) average less than 20 ms.
+
 **Skirt first, exit move last.** The extruder gets up to pressure on the skirt, not on the part,
 and the drop when it stops lands beside the part.
 

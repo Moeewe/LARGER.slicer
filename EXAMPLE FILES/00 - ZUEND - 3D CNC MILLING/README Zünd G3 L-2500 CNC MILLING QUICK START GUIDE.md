@@ -101,6 +101,15 @@ is roughed out of a plate, finished with a ball and cut out all round at the end
 | 5 | Rhino | orange = roughing, blue = finishing, red = cutting out, grey = ways with the cutter lifted, and the finished part |
 | 6 | *Save PLT* | the file lands on the Desktop. Load it in Zünd Cut Center |
 
+### The quickest way: CNC - Easy Mill (from 2.0.7)
+
+1. Put **CNC - Easy Mill** (LARGER > CNC) on the canvas.
+2. Connect your model to **Model** (mesh, surface, Brep or SubD, in millimetres).
+3. Measure the plate and set **Length**, **Width**, **Thickness** and **Material**.
+4. Read **Status**: *READY: about N min* → click **Save PLT** and load the file in Zünd Cut Center. *STOP: …* → the line says what to change.
+
+Everything else is chosen as at the FH Münster machine: the R206-A roughs from its magazine place, a 6 mm ball finishes (changed by hand, bit 1: the machine stops and asks for it), the part is cut out with 4 tabs up to a 22 mm plate and stays in a thicker plate. For other cutters, finer finishing or other holding use `CNC - Rough and Finish` with `CNC - Plate` and `CNC - Cutter`.
+
 ### For students: three rules for the plate
 
 The longest bit, the 6 mm R206-A, reaches only **22 mm** into the material (its cutting edge). So:
@@ -109,7 +118,45 @@ The longest bit, the 6 mm R206-A, reaches only **22 mm** into the material (its 
 2. **Thicker plate:** Hold **Stays in the plate**, Height of `CNC - Plate` **Level with the top of the plate** (the default), and a model at most 22 mm high. The part stays in the plate; saw it out afterwards if needed.
 3. **Frame:** the plate is at least 2 x (10 mm + 6 mm) larger than the model in X and in Y, so the rest of the plate stays stiff and holds the part.
 
-How much a cutter takes in one pass is **Step Down** on `CNC - Cutter` (0 = automatic, for foam one diameter); how far the paths lie apart is **Stepover**.
+How much a cutter takes in one pass is **Step Down** on `CNC - Cutter`; how far the paths lie apart is **Stepover**. 0 = from the cutting data of the material.
+
+### Cutting data: the material sets speeds and levels
+
+**Material** of `CNC - Plate` brings the router table of the Zünd (FH Münster, December 2026): for each cutter
+spindle speed, feed, plunge, finishing feed, how deep one level goes and how far the roughing paths lie apart.
+`CNC - Rough and Finish` takes them by itself and says in Info which line it took. Example MDF, R206-A:
+20000 RPM, feed 62.5 mm/s (`VS6.25` in the PLT, cm/s), plunge 25 mm/s (`VW2.5`), 2.2 mm per level; the ball 6 mm
+finishes at 50 mm/s. A 20 mm plate is cut out in 10 levels of 2 mm.
+
+No cutter goes deeper in one pass than its cutting edge is long: **2 mm → 5 mm, 3 mm → 11 mm, 4 mm → 14 mm,
+6 mm → 22 mm**. That is also how deep it reaches into the plate.
+
+| Material | 2 mm (R202-A) | 3 mm (R208-A) | 4 mm (R204-A) | 5 mm (R205-A) | 6 mm (R206-A) |
+|---|---|---|---|---|---|
+| MDF | 35000 RPM, 25-33 mm/s, 0.8 mm | 30000, 33-47, 1.2 | 25000, 42-58, 1.5 | 23000, 44-66, 1.8 | 20000, 50-75, 2.2 |
+| Plywood | 30000, 20-30, 0.8 | 25000, 30-42, 1.2 | 23000, 33-50, 1.5 | 22000, 38-58, 1.7 | 20000, 42-67, 2.2 |
+| HDF | 27500, 20-28, 0.7 | 25000, 28-40, 0.85 | 23000, 30-45, 1.2 | 21000, 35-52, 1.4 | 17000, 35-58, 1.8 |
+| Acrylic | 25000, 13-20, 0.4 | 21500, 17-25, 0.65 | 18500, 20-33, 0.9 | 18000, 25-40, 1.0 | 16000, 30-50, 1.2 |
+| Foam (Styrodur) | | | | | R219-A / R220-A: 9000 RPM, 180 mm/s, 15 mm |
+
+A range is used at its middle. Ball cutters take the line of their diameter with half the depth. Every value
+can be set on `CNC - Cutter` (wins over the table). To change or add materials and cutters: `CNC - Cutting Data`
+→ Copy, then edit the `.mill` file in `Documents/LARGER/Milling` - see [docs/MILLING_DATA.md](../../docs/MILLING_DATA.md).
+
+### Your own paths: CNC - Own Path
+
+For anything that is not a relief (grooves, pockets drawn line by line, engraving, a path you computed yourself), as
+freely as G-code of your own for a printer. Example: `Example 10 - Own Paths on the Zünd` in the Quick Start section (the same as `Zünd Own Path (free paths).gh`).
+
+- **Curves**: one path each, in the order of the list, in machine coordinates: X and Y on the table, Z 0 = table,
+  the top of the plate = its thickness.
+- **Depth** per curve: 0 = milled as drawn (Z = tip of the cutter). Above 0 = laid onto the top of the plate and cut
+  that deep in even levels within the step down of the cutting data (closed curves go round, open ones back and forth).
+- **Cutters** per curve (the last one counts for the rest). Grasshopper takes the same wire only once: for the same
+  cutter on two curves use a second `CNC - Cutter`.
+- **Feed** per curve in mm/s (0 = cutting data), **Finishing** = finishing feed, **Point Feeds** = one branch per
+  curve, one value per point of its polyline: the PLT gets a `VW` wherever the feed changes.
+- Stops when a path goes below the table, deeper than the plate, or deeper than the cutter reaches.
 
 ### Messages and what to do
 
@@ -146,7 +193,7 @@ What happens on the machine:
 Good to know
 
 - The R206-A cuts through 22 mm at most. For thicker plates choose *Stays in the plate* or use a longer cutter.
-- *Step Down* automatic: foam 1 x, PU board 0.7 x, MDF and plywood 0.5 x, hardwood 0.33 x the diameter. Start values: try them on a scrap.
+- *Step Down* 0: from the cutting data of the material (table above). Cutters not in the table: foam 1 x, PU board 0.7 x, MDF and plywood 0.5 x, HDF 0.3 x, hardwood 0.33 x, acrylic 0.2 x the diameter. Try them on a scrap.
 - Loaded on 30.11.2026 (FH Münster): place 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 engraving bit, 6 empty (10 mm holder), 7 V-groove bit, 8 empty (10 mm holder), 9 lock pin. There is no ball cutter in it: Example 9 and the example file take the ball 6 mm as a change by hand (bit 1, `XX351,1`), the machine stops and asks for it. Check before every job that the places are still so.
 - Without the magazine set *Magazine* to "Not set": there is one file per cutter, change it by hand in between. The zero point must stay.
 - Only the upper side of the model counts; undercuts cannot be milled.

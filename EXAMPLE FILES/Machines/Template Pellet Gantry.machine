@@ -17,6 +17,9 @@ first layer factor = 1
 filament diameter = 0
 section = rectangle
 travel speed = 6000
+# Marlin plans on its own board: very short moves let its buffer run dry and it stutters.
+# Shorter printing moves are joined (the path moves at most 2 % of the bead width). 0 = off; Klipper does not need it.
+min move time = 50
 
 material = PETG
 # PLA 60-70, PETG 80-90

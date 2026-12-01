@@ -50,7 +50,7 @@ Every drawing is a real layer from the slicer (part 300 × 190 mm, bead 5 mm). S
 
 ## The Slicer tab
 
-New here? `Easy Slicer` is one component from the model to the checked print path; the [first-steps page](https://parametricsolutions.de/larger-slicer/erste-schritte/) walks through it. For every option, components connect in this order; `Quick Start` places the whole chain with example parts.
+Never used Grasshopper? Place `Example 0 - How Grasshopper Works` from the Quick Start section first: eight short steps and a small example where every piece is labelled. New here? `Easy Slicer` is one component from the model to the checked print path; the [first-steps page](https://parametricsolutions.de/larger-slicer/erste-schritte/) walks through it. For every option, components connect in this order; `Quick Start` places the whole chain with example parts.
 
 Settings sit on the components themselves: the rows under a component are choices, numbers, switches and buttons (`Save G-code`, `Save KRL`, `Play`). Click a row to change it: a choice opens a menu. A number is dragged left or right (Shift = finer; the bar shows where it sits in its range), clicked to type any value, or set from the arrow on its right with a few round values (angles 0, 15, 30, 45, 60, 75, 90°). A button writes its file once per click and switches back by itself. The value goes into the input as if typed into it, so the file keeps it, and a wire into the same input still wins (the row then says "connected").
 
@@ -62,7 +62,7 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 
 | Group | Component | What it does |
 |---|---|---|
-| **Quick Start** (own section) | `Example 1` to `Example 9` · `Quick Start - All Examples` | One component per example: it places that example with its settings on the canvas. Example 9 is milling on the Zünd |
+| **Quick Start** (own section) | `Example 0` to `Example 10` · `Quick Start - All Examples` | One component per example: it places that example with its settings on the canvas. Example 0 is a short Grasshopper tutorial for beginners; Example 9 is milling on the Zünd, Example 10 own paths on the Zünd (CNC - Own Path). Every example has a note HOW IT WORKS beside it |
 | **1 Start** | `Easy Slicer` | One component from the model to the checked print path |
 | | `Path Planner` | Model in, planned print path out: the whole path built in several ways, the best first. Needs the planner library beside the plug-in; without it the component says so and everything else works |
 | | `Control Panel` · `Result` | No wires: the main settings of every LARGER component in the group in one place (a wire into an input still wins); the verdict of the checks, layers, time, material, a button for every file to save, the simulation, and the Easy Slicer report line |
@@ -82,11 +82,15 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | | `Start and End` | Way in from 30 mm above, skirt first, brim outside, inside or both, a move off the part at the end |
 | | `Surface Pattern` | Textures in the wall: knit, pixels, ribs, waves, zigzag, dots, hanging loops or a picture, on the whole part or inside a region you draw. `Pitch` 0 (the default from 2.0.5) = three bead widths |
 | | `Weave Zones` · `Weave` | Finds where two beads of a layer lie side by side (two walls, infill against a wall, the two lines of a rib) and interlocks them: the seam between them moves from layer to layer (shift, width, snake, helix, teeth ...) |
+| | `Fishnet` | From 2.0.7. A net or a woven wall straight from an outer shell (vase, lamp shade): one spiral whose laps swing up and down (open meshes that touch only at the knots) or sideways (a closed woven wall), with `Drift` (diagonal), `Curl` (hooks like knitted stitches), `Knot Flow` (blobs that weld the knots), `Knot Speed` (slow knots, faster spans) and round free strands (`Strand Flow`). Replaces Slice → Walls → Continuous Path for such shells; then `Start and End` |
 | | `Shape Field` · `Reshape Path` | How high the part has to become over its plan (from a structural analysis, points, a profile ...); a finished path reshaped to it with the same number of layers (they fan out), with its own check (tilt, turn and flow limit) |
 | **6 Check** | `Path Check` | Support, self-crossings, bead shape, travel moves, layer times |
 | | `Non-Planar Check` · `Multi-Axis Check` | Bead height and head clearance for non-planar layers with a vertical nozzle; the same along a tilted tool axis, with tilt, turn speed and flow. Both use the same bead-height limit (0.8 × bead width, calibrated on the printed head; a `Max Layer` set by hand wins) and give NaN, not 0, for points they could not measure |
 | | `Path Heat` | Draws a toolpath coloured by one value per point (layer height, tilt ...) with a title and a colour bar. NaN points are grey and left out of the range; every legend gets its own place |
 | **7 Output** | `Machine` · `Machine G-code` | Built-in G-code machines (e.g. "Ginger Additive · Ginger One (Klipper)") or your own: start, layer and end code and E factor as a `.machine` file in Documents/LARGER/Machines. The way to write G-code for the Ginger One |
+| | `Machine` → `AMS Slot` · `Short Start` | From 2.0.7, Bambu Lab P1S, P1P, X1: `AMS Slot` 1 to 4 loads that slot (and pulls it back at the end), 5 = choose the slot on the printer (`Machine G-code` then writes a `.gcode.3mf` print file); `Short Start` skips nozzle wipe, bed levelling and vibration check |
+| | `Machine` → `Material` · `Nozzle Temperature` · `Fan` · `Acceleration` | From 2.0.7, filament printers: `Material` PLA, PETG, ABS, ASA, TPU, PC or PA sets nozzle and bed temperature, part fan, density and the AMS flush values (Bambu Studio generic profiles); `Nozzle Temperature`, `Bed Temperature` and `Fan` (%) override single values; `Acceleration` (mm/s2) writes M204 S after the start code (Bambu starts with 10000; 1000 is gentle on fine waves). The temperatures stay fixed in the G-code; on the printer you only pick the slot. |
+| | `Send to Printer` | From 2.0.7. Sends the print over the local network and starts it: Bambu Lab (LAN with Developer Mode, or Bambu Connect), Klipper/Moonraker, Prusa (PrusaLink), OctoPrint, Creality stock firmware, Elegoo Centauri Carbon. See [docs/SEND_TO_PRINTER.md](docs/SEND_TO_PRINTER.md) |
 | | `Desktop Test Print` | The same path scaled down as G-code for a desktop filament printer |
 | | `Printer Simulation` | The print head running the path on the machine, with a slider or Play |
 | | `Extrusion and Speed` | Plane, E and F per point for the DXR Generator or G-code |
@@ -154,6 +158,21 @@ The overhang limit comes from the bead: a bead may lie `Factor` × bead width be
 - Inputs: `Layers` (after `Walls`, `Bottom Fill` and infill), `Settings`, `Overhang Angle` (degrees from vertical, 0 = half a bead per layer), `Spacing` (bead widths, default 15), `Reach` (bead widths, default 1), `Contact` (Neck, Neck + gap, Full), `Gap` (mm, default 0.3, for Neck + gap).
 - Wiring: right before `Continuous Path`. The seam ramp keeps off the fins.
 - Watch out: "Full" is the strongest contact but the hardest to remove. "Neck + gap" prints the top fin layer lower so the overhang breaks off.
+
+</details>
+
+<details>
+<summary><b>Fishnet: nets and woven walls from a shell</b></summary>
+
+**`Fishnet`** (Slicer, Toolpaths group, beside `Surface Pattern` and `Weave`). Where `Surface Pattern` and `Weave` change the wall of a path that is already sliced, `Fishnet` builds the whole wall from the shell: Shell + `Print Settings` → `Fishnet` → `Start and End` → `Machine G-code` or `Send to Printer`. One spiral; every lap is a sine, half a wave against the lap below.
+- `Direction` 0 = **net**: the laps swing up and down and touch only at the knots, where a trough lies exactly one bead height (the knot height = the layer height) on the crest below; between the knots the strand spans free and the meshes stay open. Laps lie knot height + 2 x amplitude apart. 1 = **sideways**: the laps swing out of the wall and back, laps one bead height apart, a closed woven wall (with `Drift`: fine diagonal ribs).
+- `Amplitude` (mm), `Wavelength` (mm, 0 = 10 x amplitude: the nozzle climbs at most about 30 degrees), `Drift` (knots move on per lap: diagonal rows), `Curl` (0.8 to 1: the lap also runs back and forth, hooks like knitted stitches; above 1 small loops), `Knot Flow` (more material at the knots, a blob that welds them), `Net Speed` (mm/s of the free spans), `Knot Speed` (factor on that at the knots: 0.5 = half speed to weld, the spans pulled taut), `Strand Flow` (0 = a round strand one bead wide for the free strands: pi w^2/4, 1.8 x the flat bead 0.82 x 0.4 mm), `Base Height` / `Top Height` (closed foot and rim), `Fade` (how quickly the net opens; one lap pitch = straight into the net), `Knot Height`, `Start Angle`.
+- Even extrusion: where a move carries more material (the net opening, Knot Flow) the volume limit slows the nozzle, so the extruder pushes an even amount per second (V1-V3 of the variants: 3.2 mm3/s everywhere, knots 3.2 mm/s, strands 5 mm/s).
+- The amplitude follows the lap count, so the seam has no step; the first climbing lap starts at 40 %; the rim lap ends before its bead would get thinner than 40 %.
+- First layer that holds (Bambu, lessons of 01.12.2026): the full start (Short Start homes Z with the cold, unwiped nozzle), a brim on both sides (a one-bead ring stands on 0.82 mm), the fan off for the first layers (`Fan Schedule`), slow first layer (6 mm/s) and `Acceleration` 1000.
+- Watch out: the free strands must stiffen in the air - full fan from where the net starts (not on the foot) and slow (0.8 mm nozzle: 3 to 4 mm/s). `Path Check` calls them NOT SUPPORTED: that is the net, on purpose. `Info` gives laps, knots, mesh size, the steepest climb and the material per mm.
+- The whole logic, starting values and what to change when it goes wrong: [docs/FISHNET.md](docs/FISHNET.md).
+- Examples: `EXAMPLE FILES/LARGERslicer - Fishnet Variants (Bambu X1C, 0.8 mm, PETG).gh` (net, net with knots, hooks, twill, taut string, full strands with slow knots), `Fishnet Test` and `Woven Wall Test (Bambu X1C ...)`, `Fishnet Lamp (Bambu X1C ...)`, `00 - WEBER - GINGER .../LARGERslicer - Fishnet Lamp (Ginger One Marlin, non-planar).gh`.
 
 </details>
 
@@ -274,9 +293,13 @@ The curve-based tools of the former Toolpaths tab are now the last group of the 
 | | `DXR File Health Check` | Checks a DXR file before printing: name, readability, content, no move with feed rate 0 |
 | | `DXR Variable Width` · `DXR E Remap` · `G-code Diff Check` · `DXR Width Preview` · `Surface Thickness Heatmap` | Second row (moved from Utilities): extrusion scaled along X, Y or Z; the XE values of one DXR program recalculated from several parts, each with its own wall thickness (was `GCode E Remap MultiPart`); two G-code files compared line by line; a DXR program coloured by its line width (was `Fast GCode DXR Preview`); the wall thickness of each part as a coloured mesh, with the Part Info for `DXR E Remap` |
 | **CNC** | `Example 9 - Milling on the Zünd` (Quick Start section) | Places the whole milling chain with an example: topography roughed, finished and cut out |
-| | `CNC - Plate` | Step 1: the raw plate as it lies on the Zünd table, where the model lies in it, the material |
+| | `Example 10 - Own Paths on the Zünd` (Quick Start section) | Places paths of your own: a groove in levels, a 3D wave with a feed per point, the outline cut through, two cutters |
+| | `CNC - Plate` | Step 1: the raw plate as it lies on the Zünd table, where the model lies in it, the material. The material brings its cutting data: spindle speed, feed, plunge, finishing feed, step down and stepover per cutter, and the depth per pass of each cutter ([docs/MILLING_DATA.md](docs/MILLING_DATA.md)) |
 | | `CNC - Cutter` | Step 2: one cutter and its place in the magazine. Cutter 6 = own flat, 7 = own ball cutter with inputs `Diameter`, `Cutting Length`, `Max Depth`, `Spindle Speed`; `Module` (11/21/31) for every cutter (from 2.0.5; `CNC - Own Cutter` is hidden, old files still open) |
+| | `CNC - Easy Mill` | From 2.0.7, the simplest way: model and measured plate in, PLT out. Cutters (R206-A, ball 6 mm by hand), magazine places and how the part is held are chosen for you: cut out with 4 tabs up to a 22 mm plate, a thicker plate keeps the part. One Status line: READY with the time, or STOP with what to do |
 | | `CNC - Rough and Finish` | Step 3: mills a relief out of the plate in three steps (rough, finish, cut out with tabs), PLT for the Zünd G3, a simulation before milling |
+| | `CNC - Cutting Data` | The cutting data of a material (Zünd router table) and the depth per pass; Copy puts the file into `Documents/LARGER/Milling` to change or extend it |
+| | `CNC - Own Path` | Paths of your own, like G-code of your own for a printer: per curve a cutter, feed and depth (levels from the cutting data), a feed per point if wanted; writes the PLT |
 | | `CNC - Relief` | Examples to mill: site model, facade, scales, facets, gyroid, vaults and other patterns as a mesh |
 | **Formwork** | `Formwork - Orient Part` · `- Dimensions` · `- Board Layers` · `- Split Joint` · `- Milling Depth` · `- Raw Block` · `- Fixtures` · `- Bill of Materials` · `- Export` | Milled formwork from stacked boards, step by step (the steps are in the descriptions). `Fixtures` shortens the boards for the stops; it does not mill pockets. Up to 2.0.4 `CNC Utilities 01` to `08` |
 | **Export** | `CAD Package Export` | 3DM, STEP and IGES with project and part numbers. From 2.0.5 STEP and IGES are written through a hidden document (the open Rhino document is not touched), once per switch-on, and open Breps are noted |

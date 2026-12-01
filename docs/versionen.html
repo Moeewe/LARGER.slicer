@@ -325,7 +325,19 @@ body{margin:0}
   <div class="lhead"><span class="no num">03</span><h2>Was sich geändert hat</h2><p class="lead">Kurz und auf Deutsch. Die vollständige Liste steht im <a href="https://github.com/Moeewe/LARGER.slicer/blob/main/LARGERslicer/CHANGELOG.md">Changelog</a> (Englisch).</p></div>
 
   <article class="rel now">
-    <div><div class="v num">2.0.6</div><div class="d">30.11.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><div class="v num">2.0.7</div><div class="d">01.12.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><h3>Fräsertabelle der Zünd, Easy Mill, Fishnet und Bambu-Drucker</h3><ul>
+      <li><b>Zünd G3, Schnittdaten:</b> Material bei CNC - Plate wählen (Schaum, PU-Platte, MDF, Sperrholz, Hartholz, HDF, Acrylglas): Drehzahl, Vorschub, Eintauchen, Schlichtvorschub und wie tief jede Ebene geht kommen aus der Fräsertabelle der Zünd. Kein Fräser geht tiefer, als seine Schneide lang ist (2 mm: 5, 3 mm: 11, 4 mm: 14, 6 mm: 22 mm). Neuer Baustein CNC - Cutting Data; eigene Materialien als .mill-Dateien in Documents/LARGER/Milling.</li>
+      <li><b>Eigene Bahnen (CNC - Own Path):</b> eigene Kurven fräsen wie eigener G-Code beim Drucker: pro Kurve Fräser, Vorschub und Tiefe (in Ebenen aus der Fräsertabelle), auf Wunsch ein Vorschub pro Punkt; daraus wird die PLT für die Zünd.</li>
+      <li><b>CNC - Easy Mill:</b> Modell und gemessene Platte rein, PLT raus; Fräser, Magazin und Halterung werden gewählt.</li>
+      <li><b>Fishnet:</b> nichtplanares Netz aus einer Außenhaut, mit Knotengeschwindigkeit, gleichmäßiger Extrusion, Lüfter- und Erste-Lage-Hinweisen (docs/FISHNET.md).</li>
+      <li><b>Bambu Lab:</b> P1P, P1S, X1 Carbon, A1, A1 mini, P2S, H2S, A2L als Maschinen; AMS-Slot, Druckdatei .gcode.3mf, Send to Printer im Netzwerk, Materialvorgaben (PLA, PETG ...). Noch nicht auf allen Druckern gelaufen.</li>
+      <li><b>Machine G-code:</b> prüft, ob das Teil fest auf dem Bett steht; Beschleunigung, Min Move Time für die Ginger One.</li>
+    </ul></div>
+  </article>
+
+  <article class="rel">
+    <div><div class="v num">2.0.6</div><div class="d">30.11.2026</div></div>
     <div><h3>Gelernt an den Maschinen: Weber-Dateien, Zünd-Fräser, Deutsch und Englisch</h3><ul>
       <li><b>Weber DXR:</b> Die Steuerung lädt jetzt jede Datei: Namen höchstens 45 Zeichen ohne Leerzeichen, Umlaute und zweiten Punkt, Windows-Zeilenenden, reines ASCII. DXR File Health Check meldet alles, was die Steuerung ablehnt. Die Abfahrt nach der letzten Bahn läuft mit Druckgeschwindigkeit statt mit 200 mm/s.</li>
       <li><b>Zünd G3:</b> Werkzeugmagazin mit der Belegung vom 30.11.; ein Fräser reicht so tief wie seine Schneide (der 6er 22 mm); Zustellung pro Fräser; Meldungen, die sagen, was zu tun ist, und am Baustein den Grund eines STOPP. Drei Plattenregeln für Studierende.</li>

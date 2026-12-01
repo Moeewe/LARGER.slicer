@@ -19,6 +19,7 @@ and what the examples show. Written so that no technical knowledge or approach g
 |---|---|
 | [README.md](../README.md) · [README.de.md](../README.de.md) | the user-facing overview: tabs, components, machines, quick start |
 | [OWN_MACHINES.md](OWN_MACHINES.md) | adding an own G-code machine, bed slinger, gantry with 3D model, robot |
+| [MILLING_DATA.md](MILLING_DATA.md) | cutting data for the Zünd: material x cutter (RPM, feed, step down), depth per pass, adding own materials and cutters |
 | [GingerOne.README.md](../LARGERslicer/Resources/GingerOne.README.md) | the Ginger One 3D model: coordinates, layers, poses |
 | [LARGERslicer.GH2/README.md](../LARGERslicer.GH2/README.md) | the Grasshopper 2 plug-in: components, icons, what is not ported, build and load |
 | [SETUP/README.md](../SETUP/README.md) | the installers |
