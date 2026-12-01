@@ -88,6 +88,16 @@ The built-in files are in `LARGERslicer/Resources/Milling`; the cutters of the t
 plug-in before (R205-A, R133-A, R134-A, R136-A, R219-A, R220-A) are `.cutter` files in
 `LARGERslicer/Resources/Cutters` and appear in `CNC - Cutter Library`.
 
+## Updates, removing, going back
+
+- **Updates do not touch your files.** They lie in Documents/LARGER/Milling, outside the plug-in. A new version brings new built-in values, but a file of yours with the name of a material still wins. `CNC - Cutting Data` says so in its Info ("Your own file replaces the built-in values").
+- **Copy never overwrites** a file that is already there. With Overwrite (in code) the old file is first moved to `Removed`.
+- **Remove** (button on `CNC - Cutting Data`) takes your own file of the chosen material out: it moves to **Documents/LARGER/Milling/Removed**, with the date and time in its name. Nothing is deleted for good.
+  - A built-in material then has its built-in values again.
+  - Your own new material leaves the list of `CNC - Plate`.
+  - Built-in materials cannot be removed.
+- **Going back:** move the file from `Removed` back into Documents/LARGER/Milling (and give it back its old name). Deleting a file in Documents/LARGER/Milling by hand works too; the plug-in reads the folder again when it changes.
+
 ## Open points of the table (December 2026)
 
 - The column "Bearbeitungsgeschwindigkeit" has the unit "mm" in the table; it is read as **mm/s** like the other speeds.

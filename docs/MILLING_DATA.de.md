@@ -88,6 +88,16 @@ Die eingebauten Dateien liegen in `LARGERslicer/Resources/Milling`. Die Fräser 
 Plug-in waren (R205-A, R133-A, R134-A, R136-A, R219-A, R220-A), sind `.cutter`-Dateien in
 `LARGERslicer/Resources/Cutters` und erscheinen in `CNC - Cutter Library`.
 
+## Updates, Entfernen, Zurückholen
+
+- **Updates fassen deine Dateien nicht an.** Sie liegen in Dokumente/LARGER/Milling, außerhalb des Plug-ins. Eine neue Version bringt neue eingebaute Werte, aber eine Datei von dir mit dem Namen eines Materials gewinnt weiter. `CNC - Cutting Data` sagt das in seiner Info („Deine eigene Datei ersetzt die eingebauten Werte“).
+- **Copy überschreibt nie** eine Datei, die schon da ist. Mit Overwrite (im Code) wandert die alte Datei vorher nach `Removed`.
+- **Remove** (Knopf an `CNC - Cutting Data`) nimmt deine eigene Datei des gewählten Materials heraus. Sie wandert nach **Dokumente/LARGER/Milling/Removed**, mit Datum und Uhrzeit im Namen. Nichts wird endgültig gelöscht.
+  - Ein eingebautes Material hat dann wieder seine eingebauten Werte.
+  - Dein eigenes neues Material verschwindet aus der Liste von `CNC - Plate`.
+  - Eingebaute Materialien lassen sich nicht entfernen.
+- **Zurückholen:** die Datei aus `Removed` wieder nach Dokumente/LARGER/Milling schieben (und ihr den alten Namen geben). Eine Datei in Dokumente/LARGER/Milling von Hand zu löschen geht auch; das Plug-in liest den Ordner neu, wenn er sich ändert.
+
 ## Offene Punkte der Tabelle (Dezember 2026)
 
 - Die Spalte „Bearbeitungsgeschwindigkeit“ hat in der Tabelle die Einheit „mm“. Sie wird wie die anderen Geschwindigkeiten als **mm/s** gelesen.
