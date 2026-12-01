@@ -22,10 +22,15 @@ of the Zünd G3 L-2500 (1 kW router RM-A) at the FH Münster, December 2026.
   the smaller one (5 mm → 14 mm). Within it, Step Down of the material decides: a 45 mm block taken down by 40 mm
   in MDF gets 18 levels of 2.16 mm, in foam 3 levels of 12.95 mm.
 - **Reach** (`[reach]`): how deep the cutter goes into the plate at all, level after level, before the holder or
-  the suction bell is in the way. A cut deeper than that is refused with a message (nothing is written). Built in
-  for now: the same values as one pass (22 mm for 6 mm, from the operator on 30.11.2026), until they are measured
-  at the machine. To change them: `CNC - Cutting Data` → Copy, then edit the `[reach]` lines of the depth file
-  (e.g. `6 = 40`). Checked: with `6 = 45` the 45 mm block above is roughed and cut out down to the table.
+  the suction bell is in the way. Every cutter has to be able to cut a part out, so the built-in reach is 50 mm
+  (the thickest plate of `CNC - Plate`) for 2, 3, 4 and 6 mm. Deeper than its cutting edge the cutter goes level by
+  level; the report then says how far it must stick out of the holder (cut + 3.3 mm for the suction bell). Not yet
+  measured at the machine: if a cutter sticks out less, lower its line (`CNC - Cutting Data` → Copy, then the
+  `[reach]` lines of the depth file). A cut deeper than the reach is refused with a message.
+- **Cutting out with a thin cutter**: the 2, 3 and 4 mm cutters sit on a 6 mm shank. Deeper than their cutting
+  edge the shank would rub in a slot one cutter wide, so the slot is first widened outwards, into the waste, to the
+  shank + 1 mm (7 mm), down to where the shank goes. Measured on a 45 mm MDF plate: R206-A 21 levels of 2.14 mm,
+  no widening; R204-A 1 extra loop, 30 levels of 1.5 mm; R202-A 4 extra loops, 57 levels of 0.79 mm (about 2 hours).
 - `CNC - Cutting Data` shows the table of a material, the depth per pass, and what a connected cutter gets.
 - The Info of `CNC - Rough and Finish` says for each cutter which line it took and every value it took.
 

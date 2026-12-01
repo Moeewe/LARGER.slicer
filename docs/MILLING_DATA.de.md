@@ -22,10 +22,16 @@ des Zünd G3 L-2500 (1-kW-Fräsmodul RM-A) an der FH Münster, Dezember 2026.
   Zeilen nimmt die kleinere (5 mm → 14 mm). Innerhalb davon entscheidet die Zustellung des Materials: Ein 45-mm-Block,
   aus dem 40 mm herausgefräst werden, bekommt in MDF 18 Ebenen zu 2,16 mm, in Schaum 3 Ebenen zu 12,95 mm.
 - **Reichweite** (`[reach]`): wie tief der Fräser überhaupt in die Platte kommt, Ebene für Ebene, bevor Halter oder
-  Saugglocke im Weg sind. Ein tieferer Schnitt wird mit einer Meldung abgelehnt (es wird nichts geschrieben). Eingebaut
-  sind vorerst dieselben Werte wie pro Durchgang (22 mm beim 6-mm-Fräser, Angabe des Bedieners vom 30.11.2026), bis sie
-  an der Maschine gemessen sind. Zum Ändern: `CNC - Cutting Data` → Copy, dann in der Tiefen-Datei die `[reach]`-Zeilen
-  ändern (z. B. `6 = 40`). Geprüft: Mit `6 = 45` wird der 45-mm-Block oben geschruppt und bis zum Tisch ausgeschnitten.
+  Saugglocke im Weg sind. Jeder Fräser muss ein Teil ausschneiden können, deshalb ist die eingebaute Reichweite 50 mm
+  (die dickste Platte von `CNC - Plate`) für 2, 3, 4 und 6 mm. Tiefer als seine Schneide geht der Fräser Ebene für
+  Ebene; der Bericht sagt dann, wie weit er mindestens aus dem Halter ragen muss (Schnitt + 3,3 mm für die Saugglocke).
+  Noch nicht an der Maschine gemessen: Ragt ein Fräser weniger heraus, seine Zeile senken (`CNC - Cutting Data` → Copy,
+  dann die `[reach]`-Zeilen der Tiefen-Datei). Ein tieferer Schnitt wird mit einer Meldung abgelehnt.
+- **Ausschneiden mit einem dünnen Fräser**: Die 2-, 3- und 4-mm-Fräser sitzen auf einem 6-mm-Schaft. Tiefer als ihre
+  Schneide würde der Schaft in einem Schlitz von Fräserbreite reiben. Deshalb wird der Schlitz zuerst nach außen, in den
+  Abfall, auf Schaft + 1 mm (7 mm) verbreitert, so tief wie der Schaft kommt. Gemessen an einer 45-mm-MDF-Platte:
+  R206-A 21 Ebenen à 2,14 mm, ohne Verbreitern; R204-A 1 Zusatzrunde, 30 Ebenen à 1,5 mm; R202-A 4 Zusatzrunden,
+  57 Ebenen à 0,79 mm (etwa 2 Stunden).
 - `CNC - Cutting Data` zeigt die Tabelle eines Materials, die Tiefe pro Durchgang und was ein verbundener Fräser bekommt.
 - Die Info von `CNC - Rough and Finish` sagt für jeden Fräser, welche Zeile er genommen hat und jeden Wert, den er genommen hat.
 
