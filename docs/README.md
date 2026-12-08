@@ -22,6 +22,7 @@ and what the examples show. Written so that no technical knowledge or approach g
 | [FAQ.md](FAQ.md) · [Deutsch](FAQ.de.md) | questions from the first slicing: colours in the viewport, why the path starts above the part, surfaces without thickness, guides, Bambu/Orca, which file for which machine |
 | [OWN_MACHINES.md](OWN_MACHINES.md) | adding an own G-code machine, bed slinger, gantry with 3D model, robot |
 | [MILLING_DATA.md](MILLING_DATA.md) · [Deutsch](MILLING_DATA.de.md) | cutting data for the Zünd: material x cutter (RPM, feed, step down), depth per pass, adding own materials and cutters |
+| [MODELLING.md](MODELLING.md) · [Deutsch](MODELLING.de.md) | two ways to model (outer skin, centre surface), the Continuous Toolpath Model and what Model Check finds |
 | [FISHNET.md](FISHNET.md) · [Deutsch](FISHNET.de.md) | printed nets from a shell: the logic, starting values, a first layer that holds, what to change when it goes wrong |
 | [SEND_TO_PRINTER.md](SEND_TO_PRINTER.md) · [Deutsch](SEND_TO_PRINTER.de.md) | sending G-code to Bambu Lab, Klipper, Prusa, OctoPrint, Creality, Elegoo printers in the network |
 | [BAMBU_AMS.md](BAMBU_AMS.md) · [Deutsch](BAMBU_AMS.de.md) | Bambu Lab: AMS slots, material presets, the .gcode.3mf, the picture on the printer |

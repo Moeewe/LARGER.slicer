@@ -83,6 +83,26 @@ to add a machine.
 
 ## Slicing technique
 
+**Path rule "keep the way": at every hand-over the bead goes on the way it was going (08.12.2026).**
+The owner on the vase: after the bottom fill the nozzle turned round at the edge and ran back over
+the line it had just laid, then started the wall the other way; the same after a brim. Rule, for every
+place where one piece of the path hands over to the next:
+1. the next piece is entered in the direction the last one ended (no turn of more than 90 degrees
+   where it can be avoided); a closed wall reached from a solid fill (bottom, top) runs round the way
+   the fill ended, clockwise or counter-clockwise (`PathEngine.KeepTheWay`);
+2. that way is kept for the following wall layers and the spiral, so seam ramps stack and no layer
+   change turns back; only the next solid fill sets a new way;
+3. after a solid fill that ends beside the wall, the next layer starts with its wall, out at the
+   edge, and its own fill comes after the lap: the line below has a lap to cool before the next one
+   lies on it (a fill that ends inside, such as a contour spiral, goes on into the next fill as before);
+4. skirt and brim run the way the part starts and go straight on into it (`LeadEngine.StartEnd`, as before).
+Limits: layers with infill or support between or in their walls keep the sliced way (turning the walls
+there gave more hairpins into the infill); where a wall-first layer turns into its own fill, the fill
+of the layer below dictates where it starts, so that one turn stays (on a cooled line). Measured on 36
+console cases (vase, cylinder, box, L-shape; bottom patterns, brim, top, spiral): turns over 120
+degrees 198 -> 163, the bottom-to-wall reversal gone in every case, crossings 0 and Path Check results
+unchanged, no extra travel. Not yet checked: the Grasshopper canvas, a real print.
+
 **Non-planar and multi-axis by deformation.** The model is mapped into a "flat" space where the
 wanted layers are planes (`Warp`: guide surface, guide curve, follow the part, follow the surface),
 sliced there with the unchanged pipeline (walls, fill, ribs, spiral, seam), and the finished path is

@@ -62,7 +62,7 @@ Das Slicer-Panel hat sieben Gruppen, in der Reihenfolge, in der du verbindest (s
 
 | Gruppe | Komponente | Aufgabe |
 |---|---|---|
-| **Quick Start** (eigene Sektion) | `Example 0` bis `Example 10` · `Quick Start - All Examples` | Eine Komponente pro Beispiel: Sie legt genau dieses Beispiel mit seinen Einstellungen auf die Leinwand. Beispiel 9 ist das Fräsen auf der Zünd, Beispiel 10 eigene Bahnen auf der Zünd (`CNC - Own Path`) |
+| **Quick Start** (eigene Sektion) | `Example 0` bis `Example 11` · `Quick Start - All Examples` | Eine Komponente pro Beispiel: Sie legt genau dieses Beispiel mit seinen Einstellungen auf die Leinwand. Beispiel 9 ist das Fräsen auf der Zünd, Beispiel 10 eigene Bahnen auf der Zünd (`CNC - Own Path`), Beispiel 11 das Infill ohne Wand |
 | **1 Start** | `Easy Slicer` | Ein Baustein vom Modell bis zur geprüften Druckbahn |
 | | `Path Planner` | Modell rein, geplante Druckbahn raus: die ganze Bahn auf mehrere Arten gebaut, die beste zuerst. Braucht die Planer-Bibliothek neben dem Plug-in; ohne sie sagt die Komponente das, alles andere funktioniert |
 | | `Control Panel` · `Result` | Ohne Drähte: die wichtigsten Einstellungen aller LARGER-Komponenten der Gruppe an einem Ort (ein Draht in einen Eingang hat weiter Vorrang); das Urteil der Prüfungen, Lagen, Zeit, Material, ein Knopf für jede Datei zum Speichern, die Simulation und die Berichtszeile von Easy Slicer |
@@ -76,8 +76,10 @@ Das Slicer-Panel hat sieben Gruppen, in der Reihenfolge, in der du verbindest (s
 | **4 Wände und Füllung** | `Walls` | Bahn innen, mittig oder außen an der Geometrie; bei „Outside“ gehen weitere Wände nach außen (ab 2.0.5; vorher nach innen) |
 | | `Bottom Fill` | Geschlossener Boden als eine Linie: Zickzack oder Kontur. `Top Layers` (ab 2.0.5) schließt das Teil oben mit vollen Lagen im selben Muster |
 | | `Infill Ribs` · `Infill Cells` · `Infill Wave` · `Infill Chambers` | Infill, in die Wandlinie eingebunden. `Infill Ribs` nimmt auch gezeichnete Kurven (Zeilen `Spacing` und `Meet`). `Infill Wave` reicht die Lagen mit einer Warnung durch, wenn `Depth` zu klein ist |
+| | `Split Infill` | Trennt die Lagen einer Infill-Komponente: `Infill` (nur das Infill, zwei offene Enden an der Wand; `Ends` = Closed verbindet sie, `Wall Gap` ist der Abstand zur Wandlinie) und `Walls` (nur die Wände). Jedes geht in sein eigenes `Continuous Path` |
 | | `Support Fins` | Dünne Stützrippen außen am Bauteil, die Überhänge tragen, als Teil derselben Linie |
 | **5 Bahn** | `Continuous Path` | Flache Lagen mit offener Naht (Lücke von einer Bahnbreite) oder Spirale für einfache Wände. Seam Mode, Min Layer Time, Short Lap Time, Max Volume Rate |
+| | `Join Paths` | Mehrere Bahnen werden eine, Lage für Lage in der Reihenfolge der Liste, mit angehobener Leerfahrt bei jedem Wechsel. Gedacht für Wand und Infill aus `Split Infill` in einer Datei |
 | | `Round Corners` | Jede Ecke wird ein Bogen (Min Radius 0 = halbe Bahnbreite, mindestens halbe Düse) |
 | | `Start and End` | Anfahrt von 30 mm oberhalb, Skirt zuerst, Brim außen, innen oder beidseitig, am Ende vom Bauteil wegfahren |
 | | `Surface Pattern` | Texturen in der Wand: Strick, Pixel, Rippen, Wellen, Zickzack, Punkte, hängende Schlaufen oder ein Bild, am ganzen Bauteil oder in einer gezeichneten Region. `Pitch` 0 (ab 2.0.5 der Standard) = drei Bahnbreiten |

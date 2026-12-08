@@ -25,12 +25,14 @@ definition we ship.
    finds it in the part when Guide is empty. Slice: Guide Mode 2 and 3 follow the part's own wall
    or surface; **4 (Top follows the part)** takes the top of the part as the guide surface (the inside
    of a wall or a cup is spanned at the height of its rim); **5 (Multi-axis along the part)** traces
-   the axis through the part's sections, from its foot on the bed to its end (`Toolpaths/AutoGuide.cs`).
-   A guide set by hand always wins. *Status: Quick Start 2 and 3 (GH1 and GH2) run with the part
+   the axis through the part's sections, from its foot on the bed to its end (`Toolpaths/AutoGuide.cs`);
+   where the part ends in an open, flat edge, the axis ends in its middle, square to it, so the last
+   layer lies on that edge instead of cutting part of the ring. A guide set by hand always wins. *Status: Quick Start 2 and 3 (GH1 and GH2) run with the part
    alone, their guide inputs stay empty and optional. Checked on the demo parts: mode 4 gives the
    46 layers of flat slicing on the demo wall with the top layer on its top edge, the top of a dome
-   within 0.5 mm; mode 5 finds the drawn axis of the demo branch within 0.4 mm on average (171 layers,
-   166 with the drawn curve), an upright cylinder gets a vertical axis.*
+   within 0.5 mm; mode 5 finds the drawn axis of the demo branch within 0.4 mm on average and, since
+   08.12.2026, ends on its open end at 66 degrees like the drawn curve (168 layers, all closed rings,
+   166 with the drawn curve; before 171 with 6 open arcs at the end), an upright cylinder gets a vertical axis.*
 3. **Left to right.** Data flows from left to right: inputs in the first column, every component
    to the right of everything it reads, one row per chain, no component above, below or left of
    its source. Each step stands in a labelled group, numbered in reading order (`01. PART`, ...).
@@ -77,6 +79,7 @@ to all: a yellow INSTRUCTIONS panel, a yellow `Part name` panel that goes into e
 | **06. Easy Slicer - one component** | A vase printed as a spiral by `Easy Slicer` alone (Ginger profile, nozzle preset "3 mm flat nozzle, wide bead (tested)"), then `Path Check` | any; connect Toolpath to an output |
 | **07. Non-planar head - Ginger Additive · Ginger One (Klipper)** | The head printed in 2024 (UNIKAT HEAD V2, the model of that print, built into the plug-in) sliced along its own surface as it was printed then; every lap dips about 16 to 18 mm under the chin: own `Print Settings` as the head demo of LARGER.app (bead 4, layer 1.85, 25 mm/s, Overlap 0, Min Speed 0.2 mm/s, first layer 2 mm at 25 mm/s, Installed Nozzle 3 mm flat), `Slice` Guide Mode 3 "Follow the surface" with the nozzle vertical, `Walls`, `Continuous Path` Spiral (Min Layer Time 35 s, Short Lap Time 40 s, Max Volume Rate 330), `Start and End` (no skirt, brim 7 outside), `Path Check`, `Non-Planar Check`, `Machine` (Ginger One Klipper) → `Machine G-code` → `Printer Simulation` (Play). Extrusion by the shell law (vertical gap to the lap below, skin where the laps step sideways; `Skin Thickness` 0 = layer height) | Ginger One (Klipper) |
 | **08. Surface pattern - a vase with waves** | `Surface Pattern` between `Continuous Path` and `Start and End`: Waves, amplitude 2.5 mm (half a bead), pitch 30 mm, phase shift 0.05 (slow diagonal) | any |
+| **11. Infill without the wall - two paths** | A block with `Infill Cells` (honeycomb, 50 mm); `Split Infill` gives the layers back as `Infill` and as `Walls`. Row A: the infill alone through `Continuous Path` into its own file. Row B: the walls through their own `Continuous Path`, then `Join Paths` (wall first, then infill, in every layer) into one file. As a single component: `Example 11 - Infill without the Wall` (9 and 10 are the Zünd examples) | any; built, checked in Grasshopper 1 (Rhino 9), not printed |
 
 Grasshopper 2 has its own Quick Start (`LARGERslicer.GH2/QuickStart.cs`) with the same sections
 00-08; values are set on the inputs (Grasshopper 2 has no rows on the components). Print Settings

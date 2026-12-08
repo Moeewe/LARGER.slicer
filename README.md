@@ -62,7 +62,7 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 
 | Group | Component | What it does |
 |---|---|---|
-| **Quick Start** (own section) | `Example 0` to `Example 10` · `Quick Start - All Examples` | One component per example: it places that example with its settings on the canvas. Example 0 is a short Grasshopper tutorial for beginners; Example 9 is milling on the Zünd, Example 10 own paths on the Zünd (CNC - Own Path). Every example has a note HOW IT WORKS beside it |
+| **Quick Start** (own section) | `Example 0` to `Example 11` · `Quick Start - All Examples` | One component per example: it places that example with its settings on the canvas. Example 0 is a short Grasshopper tutorial for beginners; Example 9 is milling on the Zünd, Example 10 own paths on the Zünd (CNC - Own Path), Example 11 the infill without the wall. Every example has a note HOW IT WORKS beside it |
 | **1 Start** | `Easy Slicer` | One component from the model to the checked print path |
 | | `Path Planner` | Model in, planned print path out: the whole path built in several ways, the best first. Needs the planner library beside the plug-in; without it the component says so and everything else works |
 | | `Control Panel` · `Result` | No wires: the main settings of every LARGER component in the group in one place (a wire into an input still wins); the verdict of the checks, layers, time, material, a button for every file to save, the simulation, and the Easy Slicer report line |
@@ -76,8 +76,10 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | **4 Walls and fill** | `Walls` | Bead inside, centred on or outside the geometry; with "Outside" further walls go outward (from 2.0.5; they went inward before) |
 | | `Bottom Fill` | Closed bottom as one line: zigzag or contour. `Top Layers` (from 2.0.5) closes the top with solid layers in the same pattern |
 | | `Infill Ribs` · `Infill Cells` · `Infill Wave` · `Infill Chambers` | Infill spliced into the wall path. `Infill Ribs` takes drawn curves too (rows `Spacing` and `Meet`). `Infill Wave` passes the layers through with a warning when `Depth` is too small |
+| | `Split Infill` | Takes the layers of an infill component apart: `Infill` (the infill alone, two open ends at the wall; `Ends` = Closed joins them, `Wall Gap` sets the distance to the wall line) and `Walls` (the plain walls). Each goes into its own `Continuous Path` |
 | | `Support Fins` | Thin fins outside the part that hold up overhangs, as part of the same line |
 | **5 Path** | `Continuous Path` | Flat layers with an open seam (gap of one bead width), or a spiral for single walls. Seam Mode, Min Layer Time, Short Lap Time, Max Volume Rate |
+| | `Join Paths` | Several toolpaths become one, layer by layer in the order of the list, with a lifted travel at every change. Made for wall and infill from `Split Infill` in one file |
 | | `Round Corners` | Every corner becomes an arc (Min Radius 0 = half the bead width, at least half the nozzle) |
 | | `Start and End` | Way in from 30 mm above, skirt first, brim outside, inside or both, a move off the part at the end |
 | | `Surface Pattern` | Textures in the wall: knit, pixels, ribs, waves, zigzag, dots, hanging loops or a picture, on the whole part or inside a region you draw. `Pitch` 0 (the default from 2.0.5) = three bead widths |
