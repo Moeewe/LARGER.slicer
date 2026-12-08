@@ -6,9 +6,10 @@ and what the examples show. Written so that no technical knowledge or approach g
 
 | Page | Read it when you want to ... |
 |---|---|
-| [lessons/2026-11-30-weber-machine-test.md](lessons/2026-11-30-weber-machine-test.md) | what we learned at the Weber DXR25 on 30.11.2026: file names, exit speed, extrusion factor, no jumps in amount or speed, layer time |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | find your way in the code: repository layout, the shared slicer core, data model, the Grasshopper 1 and 2 layers (option rows, background calculation, Quick Start), build, install locations, packages, the `obj/` quirk |
 | [PRINTING_PRINCIPLES.md](PRINTING_PRINCIPLES.md) | know the rules every path must keep: one non-crossing line, bead width, ½-bead support, speeds and layer times, skirt, seam and exit, nozzles, E per machine, surface patterns, and what the reference print UNIKAT HEAD V2 (2024) taught |
 | [ICONS.md](ICONS.md) | change or add an icon, or understand the style, the logo and the 48 px set for Grasshopper 2 |
+| [SETTINGS.md](SETTINGS.md) | every setting of the settings table: ID, input, default, range, the step it changes (made from the code) |
 | [TESTING.md](TESTING.md) | test a change: console bench, Rhino 9 test slot, in-memory documents, the visible-canvas harness, metrics |
 | [EXAMPLES.md](EXAMPLES.md) | know what every example file and every Quick Start section shows, and for which machine |
 | [DECISIONS.md](DECISIONS.md) | understand why things are the way they are before changing them |
@@ -18,6 +19,7 @@ and what the examples show. Written so that no technical knowledge or approach g
 | Document | What |
 |---|---|
 | [README.md](../README.md) · [README.de.md](../README.de.md) | the user-facing overview: tabs, components, machines, quick start |
+| [FAQ.md](FAQ.md) · [Deutsch](FAQ.de.md) | questions from the first slicing: colours in the viewport, why the path starts above the part, surfaces without thickness, guides, Bambu/Orca, which file for which machine |
 | [OWN_MACHINES.md](OWN_MACHINES.md) | adding an own G-code machine, bed slinger, gantry with 3D model, robot |
 | [MILLING_DATA.md](MILLING_DATA.md) · [Deutsch](MILLING_DATA.de.md) | cutting data for the Zünd: material x cutter (RPM, feed, step down), depth per pass, adding own materials and cutters |
 | [FISHNET.md](FISHNET.md) · [Deutsch](FISHNET.de.md) | printed nets from a shell: the logic, starting values, a first layer that holds, what to change when it goes wrong |

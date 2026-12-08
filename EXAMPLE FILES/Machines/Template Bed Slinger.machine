@@ -7,6 +7,12 @@
 name = Template Bed Slinger
 manufacturer = Me
 kind = bedslinger
+# which part each axis moves: head, beam, bed or gantry (the frame that carries the beam up):
+#   X head, Y beam, Z bed     = CoreXY box, the bed goes down (Bambu X1/P1/H2, Prusa Core One, Voron Trident)
+#   X head, Y bed, Z gantry   = bed slinger, the bed runs along Y (Bambu A1, Prusa MK4)
+#   X head, Y beam, Z gantry  = big gantry, the bed stands, the frame with the beam rides up (Voron 2.4)
+#   X beam, Y head, Z gantry  = the same with the beam along Y, travelling in X (Ginger One)
+axes = X head, Y bed, Z gantry
 prefix = TBS
 extension = .gcode
 bed = 220 x 220 x 250

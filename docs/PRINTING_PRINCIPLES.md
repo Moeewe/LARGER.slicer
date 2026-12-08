@@ -50,7 +50,7 @@ bead: 4 mm). The first layer lies on the bed and is not checked.
 
 - `LeadEngine.Check` (Path Check): per point the sideways distance to the layer below, in flat space
   for non-planar paths. Results: "Support OK"; "OK with a note" (max offset ≤ 1.75 x limit and ≤ 1 %
-  of the points over, or no layer with many hanging points); otherwise NOT SUPPORTED with the
+  of the points over, or no layer with many hanging points); otherwise CHECK THE SUPPORT (unusual, take extra care) with the
   overhang angle, `atan(limit / layer height)` (5 mm bead, 2 mm layer = 51°). Points more than
   1.5 x the limit are output.
 - Infill on top of a solid bottom layer counts as supported; tilted layers that touch the bed along
@@ -133,6 +133,35 @@ Speeds are entered in **mm/s** and kept in **mm/min** (the F of G-code and DXR):
 - **Exit move.** After the last point the nozzle moves sideways off the part (default 50 mm) and
   lifts (20 mm) without extrusion, so the drop that forms when the extruder stops does not end up on
   the part. An own exit curve can replace it.
+- **Stops inside a print: Extruder Lag** (`Toolpaths/StopGo.cs`, Print Tuning). Where a path is not
+  continuous (islands, several parts, open lines) the extruder has to stop and start. A screw extruder
+  lags: the flow q follows what the screw is told (u) as `lag x dq/dt = u - q`; the melt holds
+  `q x lag` of material that still comes out after the screw stops and is missing when it starts.
+  Published values: 0.06 to 0.09 s on ORNL's BAAM (Chesser et al. 2019), 1.9 s on a small pellet
+  extruder with 5 to 20 mm of thin bead at every start (Kodra, Kazmer et al., JMMP 10(8):263). The
+  lag of a machine, nozzle and material is measured with the `Extruder Lag Test` (where a line that
+  starts from an empty screw reaches half its width: lag = length / (0.69 x speed)). With it:
+  1. *Stop.* Over the last `lag x (speed - stop speed)` of a line the screw is off and the nozzle
+     runs as fast as the falling flow lays a full bead (down to Min Speed, or a quarter of the line's
+     speed). Then it wipes two bead widths back over its bead and lifts.
+  2. *Screw Pull* (Machine G-code, Ginger G-code, the robot lines for the DXR). The screw turns back
+     before a travel move and pushes the same forward again before the next line, so pulls never add
+     up; none at the end of the print; never more than the limit of the machine profile (Weber DXR25
+     200 mm3, others two bead widths of bead). **Melt pulled up into the feed zone cannot get out and
+     breaks the extruder.** In the model the pull takes the pressure out at once; where it takes all
+     of it the line runs to its end at its speed and step 1 is not used. This is how Weber's own
+     start package prints (200 mm3 before every travel move of 10 mm or more, written as
+     `G1 F.. G91 XE=[-200.000*P1] G90`, no coasting): the Weber DXR25 profile carries these values.
+     The Ginger One profile pulls 50 mm3 (limit 100 mm3).
+  3. *Start.* The screw is told up to twice the amount (never above Max Volume Rate) until the flow
+     is there; the nozzle starts slowly (from 2 mm/s) and follows the flow.
+  The same step makes every other change of amount follow the model (the screw leads). Both zones
+  are cut into moves of about half a bead width (never shorter than 60 ms), so the controller can
+  follow. The machine profile carries a lag (Weber DXR25 0.3 s, Ginger One 0.2 s: careful starting
+  values, because a lag set too long makes thin ends and fat starts while one set too short only
+  helps less), so nothing has to be set; Print Tuning replaces it (0 = profile, -1 = off). A travel
+  move under 10 mm is no stop. Coasting and Prime (fixed lengths), set by hand, switch it off. Still to do: put
+  starts and ends on inner lines, route travel moves over the inside of the part, and print it.
 - **Start and end layers for angled printing** (Slice input `Sacrificial Layers`, called `Start/End Layers` up to 2.0.4; `StartEndFeature`):
   sacrificial layers in front of and after the part (CEAD: about 5), milled away later. The start
   feature stands on the bed and gives the first leaning layer a full layer to lie on; flat layers get
@@ -418,7 +447,7 @@ on it, the spiral ramping in from E ≈ 0. Changed in the plug-in:
 - **E against the measured height**: the tolerance was not loosened (mean ≤ 10 %, ≤ 5 % of the points
   more than 10 % off), but 1.3.0 measured against V2's law, which let its over-extrusion pass. Now the
   shell law is the reference; E that matches V2's law is reported as "OLD EXTRUSION LAW" with its
-  excess (V2's own G-code, imported: about 11 % over the measured points, and "EXTRUSION DOES NOT FIT").
+  excess (V2's own G-code, imported: about 11 % over the measured points, and "CHECK THE EXTRUSION", then called "EXTRUSION DOES NOT FIT").
 - **Bead height below 0.4 h** (up to 1 % of the points): kept for the last crown rings; points where the
   skin term sets the height are not judged by that rule (the skin is t_skin thick, at least 0.4 h by
   construction; t = A / w is only an equivalent height there).

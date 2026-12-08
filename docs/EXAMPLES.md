@@ -8,6 +8,55 @@ Quick Start code; files in `99 - ARCHIVE` are kept for reference and are not mai
 
 ---
 
+## 0. Rules for every example
+
+Set by the owner on 2026-12-06. They hold for every example (Quick Start, the builders in
+`tests/ExampleBuilders/`, the files in `EXAMPLE FILES/`) and, where they make sense, for any
+definition we ship.
+
+1. **The tab follows the work, not the alphabet.** The panels of the LARGER tab stand in the order
+   they are used: Quick Start, Slicer, Curves, Robot, DXR, CNC, Formwork,
+   Export, Utilities, Research.
+   Both Grasshoppers sort panels by name, and Grasshopper 1 puts names with more leading spaces
+   first (McNeel RH-83156), so the names carry leading spaces for the order
+   (`LARGERslicer/Text/PanelOrder.cs`, one list for both).
+2. **The part is enough.** An example runs with one base geometry. Guide curves or guide surfaces
+   are optional extras; where the method needs a direction (non-planar, multi-axis) the plug-in
+   finds it in the part when Guide is empty. Slice: Guide Mode 2 and 3 follow the part's own wall
+   or surface; **4 (Top follows the part)** takes the top of the part as the guide surface (the inside
+   of a wall or a cup is spanned at the height of its rim); **5 (Multi-axis along the part)** traces
+   the axis through the part's sections, from its foot on the bed to its end (`Toolpaths/AutoGuide.cs`).
+   A guide set by hand always wins. *Status: Quick Start 2 and 3 (GH1 and GH2) run with the part
+   alone, their guide inputs stay empty and optional. Checked on the demo parts: mode 4 gives the
+   46 layers of flat slicing on the demo wall with the top layer on its top edge, the top of a dome
+   within 0.5 mm; mode 5 finds the drawn axis of the demo branch within 0.4 mm on average (171 layers,
+   166 with the drawn curve), an upright cylinder gets a vertical axis.*
+3. **Left to right.** Data flows from left to right: inputs in the first column, every component
+   to the right of everything it reads, one row per chain, no component above, below or left of
+   its source. Each step stands in a labelled group, numbered in reading order (`01. PART`, ...).
+   The layout is made by a layered graph layout (column = longest path from the inputs, order in
+   a column to keep wires from crossing), not by hand: `CanvasLayout` (`LARGERslicer/Components/CanvasLayout.cs`),
+   which also spells out every input and output (full names) and keeps a caption above each object.
+   `CanvasLayout.Tidy` lays out a whole definition by the same rules: groups keep title and colour
+   and stand as bands in reading order, packed as high as the columns they use allow; a note without
+   wires stays on top of the group it heads; an object that feeds several groups (one setting for
+   every variant) stands in a block of its own before them.
+   *Status: Example 0, Quick Start 1 to 8 (overview and single examples), 9 and 10 are built with
+   it. 18 files in `EXAMPLE FILES/` and `SETUP/` are laid out with `Tidy` (no overlap, no wire going
+   back to the left, full names; checked on every file). Not tidied: the two Zünd files (made by
+   their builder, already clean) and `SETUP/LARGERslicer Weber Robot and Ginger V2.gh` (laid out by
+   hand in three rows; Tidy would stack it). Grasshopper 2 places its examples by hand, left to
+   right, not with CanvasLayout.*
+4. **One machine, the one that moves.** Only the component that moves the machine draws it
+   (`Robot Simulation`, `Printer Simulation`); `Machine`, `Machine G-code`, `Robot Cell`,
+   `Robot Program`, `Non-Planar Check` and the like keep their preview of the machine off. One
+   example shows one machine (`MachineView.OnlyTheMover`). *Status: done in Quick Start 0 to 10
+   (GH1) and in the tidied files. A file without a simulation shows no machine (the Fishnet and
+   Bambu files, Zünd). Quick Start 1 has two simulations (Ginger One and robot): the first in reading
+   order stays visible.*
+
+---
+
 ## 1. Quick Start (component on the Slicer tab)
 
 Drop `Quick Start` on an empty canvas: it builds the examples, wired and ready, and then removes
@@ -26,7 +75,7 @@ to all: a yellow INSTRUCTIONS panel, a yellow `Part name` panel that goes into e
 | **04. Part with an opening** | `Infill Wave` (wavelength 60 mm) joins the wall of the opening and the outer wall into one line; try Shape 1 (Truss) or 2 (Meander) | any |
 | **05. Angled layers** | A block leaning 55°, more than flat layers can overhang; `Slice` with Angle 45, every bead rests on the one below | robot or tilted bed |
 | **06. Easy Slicer - one component** | A vase printed as a spiral by `Easy Slicer` alone (Ginger profile, nozzle preset "3 mm flat nozzle, wide bead (tested)"), then `Path Check` | any; connect Toolpath to an output |
-| **07. Non-planar head - Ginger Additive · Ginger One (Klipper)** | The head printed in 2024 (UNIKAT HEAD V2, the model of that print, built into the plug-in) sliced along its own surface as it was printed then; every lap dips about 16 to 18 mm under the chin: own `Print Settings` (bead 4, layer 1.75, 20 mm/s, Overlap 0, Min Speed 0.2 mm/s, first layer 0.9 mm at 25 mm/s), `Slice` Guide Mode 3 "Follow the surface" with the nozzle vertical, `Walls`, `Continuous Path` Spiral (Min Layer Time 30 s, Max Volume Rate 330), `Start and End`, `Path Check`, `Non-Planar Check`, `Machine` (Ginger One Klipper) → `Machine G-code` → `Printer Simulation` (Play). Extrusion by the shell law (vertical gap to the lap below, skin where the laps step sideways; `Skin Thickness` 0 = layer height) | Ginger One (Klipper) |
+| **07. Non-planar head - Ginger Additive · Ginger One (Klipper)** | The head printed in 2024 (UNIKAT HEAD V2, the model of that print, built into the plug-in) sliced along its own surface as it was printed then; every lap dips about 16 to 18 mm under the chin: own `Print Settings` as the head demo of LARGER.app (bead 4, layer 1.85, 25 mm/s, Overlap 0, Min Speed 0.2 mm/s, first layer 2 mm at 25 mm/s, Installed Nozzle 3 mm flat), `Slice` Guide Mode 3 "Follow the surface" with the nozzle vertical, `Walls`, `Continuous Path` Spiral (Min Layer Time 35 s, Short Lap Time 40 s, Max Volume Rate 330), `Start and End` (no skirt, brim 7 outside), `Path Check`, `Non-Planar Check`, `Machine` (Ginger One Klipper) → `Machine G-code` → `Printer Simulation` (Play). Extrusion by the shell law (vertical gap to the lap below, skin where the laps step sideways; `Skin Thickness` 0 = layer height) | Ginger One (Klipper) |
 | **08. Surface pattern - a vase with waves** | `Surface Pattern` between `Continuous Path` and `Start and End`: Waves, amplitude 2.5 mm (half a bead), pitch 30 mm, phase shift 0.05 (slow diagonal) | any |
 
 Grasshopper 2 has its own Quick Start (`LARGERslicer.GH2/QuickStart.cs`) with the same sections
@@ -55,11 +104,12 @@ example has a `Control Panel` and a `Result` beside it in both versions, and Out
 | `00 - WEBER - GINGER [Robotic] 3D Printing/LARGERslicer - Head (Robot, DXR25).gh` | The same head on the robot: `Cell Geometry`, `Robot`, `Robot Tool`, `Robot Cell`, `Robot Program`, `Robot Simulation`, `Machine Settings`, `DXR Generator`, report panels | KUKA KR120 with Weber DXR25 (AE20 extruder), FH Muenster cell |
 | `00 - WEBER - GINGER [Robotic] 3D Printing/LARGERslicer - Curved Wall, flat top (Robot, DXR25).gh` | **Pair for students, part 1**: a curved hollow wall element at 1:5 (760 x 610 x 846 mm, two skins 48 mm apart), flat layers, one spiral, bead 5 x 2 mm, 423 layers, about 8.9 kg and 7.2 h; `Path Check`, `Robot Program` (reach and collisions OK), `DXR Generator` | KUKA KR120 with Weber DXR25, FH Muenster cell |
 | `00 - WEBER - GINGER [Robotic] 3D Printing/LARGERslicer - Curved Wall, sloped top, non-planar (Robot, DXR25).gh` | **Pair for students, part 2**: the same kind of wall with a sloped, wavy top (715 to 843 mm). A guide surface through the top (Patch, extended past the part), Guide Mode "Flat bottom, top follows guide", Tool Axis "Square to the layer": the layers fan out, the top layer spans 110 mm in height, the nozzle tilts up to 30 degrees; 426 layers, about 8.5 kg and 7.4 h, reach and collisions OK | KUKA KR120 with Weber DXR25, FH Muenster cell |
-| `00 - WEBER - GINGER [Robotic] 3D Printing/LARGERslicer - Head (Ginger One Klipper, non-planar).gh` | The head of 2024 (UNIKAT HEAD V2) sliced along its surface (Follow the surface), one spiral, `Path Check`, `Non-Planar Check`, `Machine G-code`, `Printer Simulation`; like Quick Start 07 with 4 mm bead and 2 mm layers (up to 1.3.0 a placeholder part that bulged to one side, with "Follow the part": its laps were nearly flat) | Ginger One (Klipper) |
+| `00 - WEBER - GINGER [Robotic] 3D Printing/LARGERslicer - Head (Ginger One Klipper, non-planar).gh` | The head of 2024 (UNIKAT HEAD V2) sliced along its surface (Follow the surface), one spiral, `Path Check`, `Non-Planar Check`, `Machine G-code`, `Printer Simulation`; like Quick Start 07 (bead 4, layer 1.85, 25 mm/s, 35/40 s layer time, as the LARGER.app head demo; about 70 % of the laps dip more than three layers within the lap) (up to 1.3.0 a placeholder part that bulged to one side, with "Follow the part": its laps were nearly flat) | Ginger One (Klipper) |
 | `Machines/Template Gantry.machine` + `Template Gantry.3dm` | Template of an own machine: a 300 x 300 mm gantry with frame, bed, Z rails, beam and head on the layers Frame, Bed, Z, Y, X, TCP | own gantry |
 | `Machines/Template Bed Slinger.machine` | Template of a bed slinger without a 3D model (220 x 220 x 250, filament 1.75) | own bed slinger |
 | `Machines/Template Pellet Gantry.machine` | Template of a pellet gantry without a 3D model | own pellet gantry |
 | `02 - STRUCTURE - Weave and Reshape/Weave (beads that interlock).gh`, `Reshape (print height where it is needed).gh` | `Weave Zones` → `Weave` (beads of neighbouring walls that grip into each other) and `Shape Field` → `Reshape Path` (more print height where the part needs it); guide next to them | any |
+| `02 - STRUCTURE - Weave and Reshape/Test Series (plan, bed, results).gh` | `Test Matrix` (factors → variants) → own definition, one part per variant → `Test Bed` (beds, ids, protocol) → `Test Results` (evaluation of the filled-in protocol) | any |
 | `00 - ZUEND - 3D CNC MILLING/Zünd Rough and Finish (height model).gh` | `CNC - Plate`, `CNC - Cutter` (2x) → `CNC - Rough and Finish` → PLT: topography roughed, finished, cut out; the canvas of `CNC - Quick Start`, built by `tests/ExampleBuilders/ZundRoughFinish.csx` | Zünd G3 L-2500 |
 
 Guide for own machines: [OWN_MACHINES.md](OWN_MACHINES.md).

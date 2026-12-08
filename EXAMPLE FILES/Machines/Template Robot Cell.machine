@@ -1,0 +1,56 @@
+# LARGER.slicer machine: a whole robot cell in one file (arm, where it stands, work base, cell model, rail and turntable).
+# 1  Copy this file into Documents/LARGER/Machines (with your arm .xml/.3dm and cell .3dm next to it, if you have them).
+# 2  Rename it to your cell and change the values below. Lines that begin with # are comments.
+# 3  In Grasshopper: Robot Cell > Machine = the name or path of this file (or Machine with it chosen).
+#    A connected Robot, Tool, Work Base, Environment or External Axes wins over the file.
+# The guide: docs/OWN_MACHINES.md, 4
+
+name = Template Robot Cell
+manufacturer = Me
+kind = robot
+
+# ---- the arm: a library file of the Robots plug-in (.xml), ": name of its cell" if the file has several.
+# Looked for next to this file, then in Documents/RobotSystems, Documents/Robots, ~/Robots.
+# No arm line = KUKA KR120 R2700-2 (built in).
+# arm = FH Muenster MSA.xml : KR120_R2700_2
+# its 3D model, if it is not the .3dm of the same name next to the .xml:
+# arm model = FH Muenster MSA.3dm
+
+# ---- the cell around it: a .3dm with the layers Bed, Robot Base, Work Base, Floor, Fence ... (see Cell Geometry),
+# or the name of a cell in the list of Cell Geometry. It gives the floor, fence and walls for the collision check,
+# where the robot stands and where the print counts from.
+cell = FH Muenster
+
+# ---- places in mm and KUKA angles A B C in degrees (x y z a b c); they win over the cell.
+# base = 0 0 0 0 0 0
+# work base = 1500 0 800 0 0 0
+base name = Bed
+
+# ---- how the robot stands, in words (on top of base; leave out for upright on the floor, front along +X).
+# mounted = floor | ceiling | wall    (wall: the arm sticks out from the wall along its front, the front points down)
+# base turn = 0                       degrees about the vertical: where the robot's front (X) points, 0 = +X, 90 = +Y
+# base tilt = 0                       degrees, front tipped down
+# Info of Robot Cell says where front and top point, and the same as a base line to copy.
+
+# ---- home and how the arm starts
+# home = the axis angles A1 ... A6 of HOME on the pendant, in degrees. The print starts in the pose nearest
+# to it, and the KRL program drives there first and last. Check: drive to HOME with this tool and base 0;
+# the pendant shows the position that Info of Robot Cell gives in its line "Home: ...".
+# home = 0 -90 90 0 0 0
+# start config = none, shoulder, elbow, wrist (several with spaces) or 0 ... 7, as the flags of the Robots plug-in.
+# Leave both out to keep what has run on the FH Muenster DXR. (The old Robots definition used wrist, 4.)
+# start config = wrist
+
+# ---- the tool: a .tool file next to this file or in Documents/LARGER/Tools (no line = Robot Tool gives it)
+tool = AE20 Extruder
+
+# ---- external axes (optional): at most one rail and one turntable, named E1 ... E6 as in the KUKA program.
+# rail:      dir = the way the robot moves, range in mm, speed in mm/s
+# axis E1 = rail dir 1 0 0 range 0 6000 speed 1000 offset 0 smoothing 300
+# turntable: at = centre of the table, up = its axis (default 0 0 1), range in degrees, speed in degrees/s
+# axis E2 = turntable at 2000 0 700 range -360 360 speed 90 coupled machine 2
+
+# ---- printing: the extrusion of the extruder on this robot (as on every .machine)
+extrusion factor = 1.128
+filament diameter = 0
+section = rectangle

@@ -42,6 +42,7 @@ comments. Keys and blocks:
 | `name` | `Template Gantry` | Name of the machine (required) |
 | `manufacturer` | `Me` | Shown before the name in the list |
 | `kind` | `gantry` | How it moves: `gantry`, `bedslinger`, `delta`, `belt 45`, `robot` (see below). Default `gantry` |
+| `axes` | `X head, Y beam, Z bed` | Gantry and bed slinger: which part each axis moves: `head`, `beam`, `bed` or `gantry` (the frame that carries the beam up). `X head, Y beam, Z bed` = CoreXY box, the bed goes down (Bambu X1, P1, H2); `X head, Y bed, Z gantry` = bed slinger (Bambu A1); `X head, Y beam, Z gantry` = the bed stands, the frame with the beam rides up (Voron 2.4); `X beam, Y head, Z gantry` = the same with the beam along Y, travelling in X (Ginger One). Printer Simulation, the collision check and Plate Sequence move the model by it; without a 3D model Printer Simulation shows a stand-in of boxes. Default: what the kind does (`bedslinger`: `X head, Y bed, Z gantry`; `gantry`: `X head, Y beam, Z gantry`) |
 | `prefix` | `TPG` | Start of the file names (at most 6 letters) |
 | `extension` | `.gcode` | File ending |
 | `bed` | `300 x 300 x 300` | Print area X x Y (x height) in mm, from 0, 0 in the front left corner of the bed |
@@ -93,9 +94,9 @@ it does not use.
 | `robot` | yes | yes | yes | not by Printer Simulation: use the Robot tab (see 4) |
 
 `Machine G-code` checks every layer of the path: a layer in one tilted plane needs a tilting tool,
-a curved layer can be printed with a vertical nozzle. What the machine cannot print is an **error**
-("NOT PRINTABLE on Template Gantry [Gantry (X, Y, Z)]: 12 layer(s) lean up to 45 degrees ..."); the G-code
-is still written, so you can look at it, but do not run it. Non-planar layers on a gantry get a
+a curved layer can be printed with a vertical nozzle. What goes beyond what the machine usually prints is a
+**warning** ("UNUSUAL on Template Gantry [Gantry (X, Y, Z)]: 12 layer(s) lean up to 45 degrees ... take extra care"):
+nothing is impossible, but look closely in `Printer Simulation` before you run it. Non-planar layers on a gantry get a
 grey remark (allowed, worth knowing): check the head against the part in `Printer Simulation`.
 
 ---
@@ -103,7 +104,8 @@ grey remark (allowed, worth knowing): check the head against the part in `Printe
 ## Built-in desktop printers: Bambu Lab
 
 For printing a large part scaled down on a desktop printer (0.4, 0.6 or 0.8 mm nozzle, flat or gently
-non-planar), `Machine` lists **Bambu Lab · P1S, P1P, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L**. They are
+non-planar), `Machine` lists **Bambu Lab · P1S, P1P, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L**, and the
+multi-nozzle printers on one nozzle (**H2D, H2D Pro, H2C, X2D, H3C, P3C**, see below). They are
 `.machine` files inside the plug-in (`LARGERslicer/Resources/Machines`, read like your own files;
 the `Definition` output of `Machine` shows the text, so you can save a copy and change it).
 
@@ -163,11 +165,30 @@ Measure your hotend (how far the nozzle tip stands below the fan duct) and set `
 **Known limits.** Plain `.gcode` is documented by Bambu only through the `.gcode.3mf` of Bambu
 Studio; plain files start from the screen of the X1, P1 and A1 (forum and staff reports). Bambu Studio
 cannot send a plain `.gcode` over the network. A P1 with an AMS attached may refuse an external-spool
-file (error 07FF-2000-0002-0004): unplug the AMS. **Not included:** the two-nozzle printers **H2D,
-H2D Pro and X2D** (their start code maps the filament to one of two nozzles, heats, wipes and
-calibrates both: one nozzle alone cannot be set up safely without a printer to test on) and the
-hotend changers **H2C, H3C, P3C**. None of the files has run on a printer yet: stay at the printer
-for the first layer of the first print.
+file (error 07FF-2000-0002-0004): unplug the AMS. None of the files has run on a printer yet: stay
+at the printer for the first layer of the first print.
+
+**Multi-nozzle printers on one nozzle** (H2D, H2D Pro, H2C, X2D, H3C, P3C). Nobody has published
+start code for them outside Bambu Studio, so their files are Bambu Studio's own templates (2026),
+filled in the way Bambu Studio fills them for a print with one filament (filament 0, hotend -1; the
+nozzle by `filament_map`: physical nozzle 0 = right, 1 = left). The nozzle offset calibration is
+left off (the printer uses its stored offsets), so the second nozzle only gets its standby heat.
+
+| | prints with | reaches | kept free |
+|---|---|---|---|
+| H2D, H2D Pro (350 × 320 × 325) | right (main) nozzle | X 25 to 350 | X 0 to 25, load line X 248 to 292 |
+| H2C (330 × 320 × 325) | the fixed left nozzle; the Vortek hotends stay in the rack | X 0 to 325 | X 325 to 330, load line |
+| X2D (256 × 256 × 261) | left main nozzle (direct drive); the Bowden nozzle stays cold | the whole bed | load line X 98 to 142 |
+| H3C (330 × 320 × 325), P3C (256 × 256 × 260) | the hotend the printer takes for filament 0; no change during the print | the whole bed | load line |
+
+Open, to try on the printer: whether these printers start a plain `.gcode` at all (every other tool
+found wraps it in a `.gcode.3mf`; an X2D cancels a 3MF whose slice info is incomplete), which nozzle
+gets filament 0 without the mapping of the print dialog, and on H3C/P3C which hotend is used. The
+files carry the Bambu model ids (`set bambu model`, `set bambu printer`, `set filament map`, `set nozzle
+count`). To get a `.gcode.3mf` instead of a plain file, set `AMS Slot` 5 on `Machine`: the package then
+names the printing nozzle (`filament_maps` 2 = right for the H2D, 1 = left) and lists both nozzles of the
+two-nozzle printers, as Bambu Studio does. It has no object and layer lists in its slice info, which an
+X2D is reported to need.
 
 ---
 
@@ -227,10 +248,10 @@ Start from `EXAMPLE FILES/Machines/Template Gantry.3dm` or draw your own in Rhin
    | Layer | Moves with | Put on it |
    |---|---|---|
    | `Frame` | nothing | posts, rails of the frame, electrics, everything that stands still (any other layer counts as Frame) |
-   | `Bed` | nothing (bed slinger: Y) | the bed plate and what holds it |
-   | `Z` | Z | the gantry frame on the vertical axes, its rails for Y |
-   | `Y` | Y and Z | the cross beam |
-   | `X` | X, Y and Z | the head: carriage, extruder, hot end, nozzle (also `Head` or `Effector`) |
+   | `Bed` | the axes that `axes` gives to `bed` (a bed slinger: Y; a CoreXY box: Z), else nothing | the bed plate and what holds it |
+   | `Z` | Z, when `axes` says `Z gantry` | the gantry frame on the vertical axes, the rails of the beam; a bed slinger: the X arm |
+   | `Y` | its axis (`beam`) and Z with the gantry | the beam that carries the head (on a bed slinger without a beam: goes with the bed) |
+   | `X` | every axis the bed does not make | the head: carriage, extruder, hot end, nozzle (also `Head` or `Effector`) |
    | `TCP` | – | **one point** exactly at the nozzle tip in the pose you drew |
 
    Sublayers count by their last name (`Template Gantry::X` is `X`).
@@ -241,7 +262,7 @@ Start from `EXAMPLE FILES/Machines/Template Gantry.3dm` or draw your own in Rhin
    works too.
 
 **How it moves.** For the nozzle at the path point (x, y, z) and the TCP point at (x0, y0, z0):
-Z moves by (0, 0, z - z0), Y by (0, y - y0, z - z0), X by (x - x0, y - y0, z - z0); Frame and Bed
+With the default axes (`X head, Y beam, Z gantry`) Z moves by (0, 0, z - z0), Y by (0, y - y0, z - z0), X by (x - x0, y - y0, z - z0); with `X beam, Y head` the beam (Y) moves by (x - x0, 0, z - z0) instead; Frame and Bed
 stand. Nothing turns. On a delta only X moves; arms and carriages stay as drawn.
 
 **Watch it.** Connect `Simulation` of `Machine G-code` to the first input of `Printer Simulation`
@@ -290,7 +311,88 @@ Robot arms come from the library of the
 `Show cell` (off by default) draws the cell around the robot; the collision check always uses it,
 and what collides is drawn red even when the cell is hidden.
 
-A `.machine` file with `kind = robot` only says what the machine can print (everything); its
+### The whole cell in one file
+
+Instead of wiring `Robot`, `Cell Geometry`, `External Axis` and `Robot Cell`, a `.machine` file with
+`kind = robot` can hold the cell. Connect its path (or its name in `Documents/LARGER/Machines`, or
+`Machine` with it chosen) to the **Machine** input of `Robot Cell`. Template:
+`EXAMPLE FILES/Machines/Template Robot Cell.machine`.
+
+| Key | Example | Meaning |
+|---|---|---|
+| `arm` | `FH Muenster MSA.xml : KR120_R2700_2` | The arm from a library file of the Robots plug-in, `: name of its cell` if it has several. Looked for next to the `.machine` file, then in the library folders. Or a built-in KUKA arm by name: `KR120_R2700_2`, `KR6-R900`, `KR10-R1100`, `KR150-2`. No line = KUKA KR120 R2700-2 (built in) |
+| `arm model` | `FH Muenster MSA.3dm` | Its 3D model, if it is not the `.3dm` of the same name next to the `.xml` |
+| `cell` | `My cell.3dm` or `FH Muenster` | The cell around the robot: a `.3dm` with the layers of `Cell Geometry` (Bed, Robot Base, Work Base, Floor, Fence ...), or the name of a cell in its list. Gives the bodies of the collision check, where the robot stands and the work base |
+| `base` | `0 0 0 0 0 0` | Where the robot foot stands: x y z in mm, then KUKA A B C in degrees. Wins over the cell's Robot Base |
+| `work base` | `1500 0 800 0 0 0` | The frame the program counts from ($BASE). Wins over the cell's Work Base |
+| `base name` | `Bed` | Name of the work base in the report |
+| `mounted` | `floor`, `ceiling` or `wall` | How the foot is mounted, on top of `base`. `wall`: the arm sticks out from the wall along its front, the front points down |
+| `base turn` | `90` | The foot turned about the vertical, in degrees: where the robot's front (its X) points. 0 = +X, 90 = +Y |
+| `base tilt` | `15` | The foot tipped forward, in degrees (front down) |
+| `home` | `0 -90 90 0 0 0` | The home position: six axis angles A1 ... A6 in degrees, as on the pendant (KUKA HOME). The print starts in the pose nearest to it, and the KRL program drives there first and last |
+| `start config` | `wrist` | How the arm starts, as the flags of the Robots plug-in: `none`, `shoulder` (A1 turned round, the arm reaches over its back), `elbow` (elbow down), `wrist` (A5 negative), several with spaces, or `0` ... `7`. Empty = free |
+| `tool` | `AE20 Extruder` | A `.tool` file (see below), next to the `.machine` file or in `Documents/LARGER/Tools` |
+| `axis E1` | `rail dir 1 0 0 range 0 6000 speed 1000` | A rail: the way the robot moves, range in mm, speed in mm/s; optional `offset`, `smoothing`, `size` |
+| `axis E2` | `turntable at 2000 0 700 range -360 360 speed 90 coupled` | A turntable: centre, optional `up x y z` (its axis), range in degrees, speed in degrees/s; optional `endless`, `coupled`, `machine 2`, `offset`, `smoothing`, `size` |
+
+Every key is optional; what is missing is taken as `Robot Cell` takes it without the file, and
+`Info` says where each part came from. `Info` also says in words where the robot's front and top point,
+the same place as a `base = x y z a b c` line you can copy, and, with `home`, where the tool tip is at home.
+
+#### Setting up a robot so it fits, step by step
+
+The angles of a robot are the part that goes wrong most often (UR and KUKA alike). Set them once,
+in this order, and compare with the real robot after each step:
+
+`Robot Cell` draws what you set, so you see it at once in Rhino: the arm with its tool at home
+(see-through; at `home` of the file, else A2 -90, A3 90), an axis cross at the robot's foot and a
+smaller one at the work base (X red, Y green, Z blue, as in Rhino), an arrow from the tool tip the way
+the tool points, and the cell around it. Without a 3D model of the arm it is a line through its joints.
+A UR is drawn at its start pose. Turn the preview of `Robot Cell` off to see only `Robot Simulation`.
+
+1. **Where it stands.** `base = x y z` (mm, in your Rhino model). Leave out the angles.
+2. **How it stands.** Only if it is not upright on the floor facing +X: `mounted = ceiling` or `wall`,
+   `base turn` (where its front points), `base tilt`. Check `Info`: "The robot's front (X) points …,
+   its top (Z) points …" must match the cell. (Angles in KUKA A B C on `base` do the same; use one way only.)
+3. **Its home.** `home` = the axis angles of HOME on the pendant (KUKA: usually `0 -90 90 0 0 0`).
+4. **The tool.** `tool = …` (a `.tool` file, see below). Then drive the robot to HOME on the pendant
+   with this tool and base 0 and read the position: `Info` (line "Home: …") must show the same
+   X Y Z and the same direction of the tool. If not, the TCP of the tool is turned or mirrored.
+5. **The start configuration.** Only if the robot should start in another configuration than it does now.
+   `Robot Program` says in its report which configuration the print starts in. The FH Muenster DXR runs as it is,
+   without `home` and `start config`.
+
+The values of the FH Muenster KUKA as they were set in the Robots plug-in before LARGER.slicer had its
+own robot part (`EXAMPLE FILES/99 - ARCHIVE/LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`):
+robot foot at `651.5 -1448 211.107`, upright, not turned; tool AE20 with TCP `-460 3 108` as a YZ plane
+(`tcp = -460 3 108 90 0 90`), 46 kg, centre of mass `-61 -28 113`; configuration `Wrist` (4); target
+planes not turned. The DXR runs without `home` and `start config`; the DXR lines carry X Y Z A B C only, so
+the controller picks the configuration itself. Whatever is connected to `Robot`, `Tool`, `Environment` or
+`External Axes`, and a `Work Base` other than World XY, wins over the file.
+
+### The tool as a file
+
+A tool that is used on several cells is a small text file, `Documents/LARGER/Tools/My Extruder.tool`
+(or next to the `.machine` file that names it). Connect its name or path to **File** of `Robot Tool`,
+or name it in the cell with `tool = My Extruder`. Templates: `EXAMPLE FILES/Machines/Template Tool.tool`
+and `AE20 Extruder.tool` (the values of the AE20 Preset).
+
+| Key | Example | Meaning |
+|---|---|---|
+| `name` | `AE20_Extruder` | Name of the tool (required) |
+| `kind` | `extruder` | `extruder`, `spindle`, `pen`, `knife`, `camera` or `other` |
+| `weight` | `46` | kg |
+| `centroid` | `-61 -28 113` | Centre of mass from the flange, mm |
+| `tcp` | `-460 3 108 90 0 90` | The tip from the flange: x y z in mm, then KUKA A B C in degrees of the TCP frame (Z from the tip back into the tool, as in the Robots plug-in). Only x y z = a straight tool |
+| `model` | `My Extruder.3dm` | The tool drawn on the flange (flange = world XY at the origin, the tool along +Z): layer `Tool` (or every layer), one point on layer `TCP` at the tip. A name without a file = a model that comes with the plug-in (`AE20_Extruder`) |
+| `note` | | Shown in Info |
+| `[start]`, `[on]`, `[off]` | URScript | Universal Robots: before the print, extruder on, extruder off |
+
+Without `tcp` the point on layer `TCP` of the model is the tip of a straight tool. With both, they must
+lie within 0.5 mm of each other, or `Robot Tool` warns: the model would be drawn and checked somewhere
+else than the robot moves the tip to. A connected Name, TCP, Weight, Centroid or Mesh wins over the file.
+
+A `.machine` file with `kind = robot` says what the machine can print (everything); its
 G-code holds positions only. The robot program comes from `Robot Program`.
 
 ---

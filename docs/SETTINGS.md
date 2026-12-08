@@ -1,0 +1,50 @@
+# Settings
+
+Every setting that is already in the settings table (`LARGERslicer/Toolpaths/SettingTable.cs`), made from it.
+Do not edit this page by hand: change the table and run `tests/SettingsBench`, which writes it again.
+The ID never changes; Grasshopper 1 and 2, the rows on the components and this page all read the table.
+*Step* is the first step that is computed again when the value changes.
+
+## Print Settings
+
+| ID | Input | Default | Range | Step | What it does |
+|---|---|---|---|---|---|
+| `bead_width` | Bead Width (W) | 5 mm | 1 to 40 | Slice | Width of the printed bead, in mm. Every dimension follows from it: wall spacing, infill spacing, smallest radius. |
+| `layer_height` | Layer Height (H) | 2 mm | 0.5 to 20 | Slice | Layer height, in mm. A third to a half of the bead width. |
+| `speed` | Speed (V) | 50 mm/s | 5 to 200 | Extrusion | Print speed, in mm/s (50 mm/s = F3000 in G-code). |
+| `flow` | Flow (Fl) | 1 | 0.5 to 2 | Extrusion | Extrusion multiplier (1 = calculated amount). |
+| `overlap` | Overlap (Ov) | 0.15 | 0 to 0.9 | Fill | Sideways overlap of neighbouring beads, 0-1 (used by walls and infill). |
+| `min_radius` | Min Radius (R) | 0 mm (half the bead width) | 0 to 50 | Path | Smallest corner radius of the path (mm). 0 = half the bead width (the Ginger handbook asks for at least half the nozzle). |
+| `resolution` | Resolution (Res) | 2 mm | 0.05 to 20 | Slice | Smallest point spacing of the path (mm). |
+| `filament_diameter` | Filament Diameter (Fil) | 0 mm (volume) | 0 to 3 | Extrusion | 0 = extrusion as volume in mm3 (pellet extruder). >0 = extrusion as filament length. |
+| `min_speed` | Min Speed (Vmin) | 5 mm/s | 0 to 100 | Extrusion | Lowest speed when speed compensates the layer height, in mm/s. 0 = 5 mm/s. |
+| `max_speed` | Max Speed (Vmax) | 200 mm/s | 0 to 1000 | Extrusion | Highest speed and travel speed, in mm/s. 0 = 200 mm/s. |
+| `preview` | Preview (Pv) | off |  | Slice | True = fast preview: coarse slicing, corners are not rounded. |
+| `machine` | Machine (M) | empty |  | Extrusion | Optional Machine Profile, or a Machine: how your printer wants the extrusion values (volume, filament length, or a value the controller scales). A Machine brings its own profile, so the same Machine can go to Print Settings and to Export. Empty = volume in mm3. |
+| `profile_preset` | Profile Preset (MP) | 0 (Generic · Pellet extruder (E = volume in mm³)) |  | Extrusion | Machine profile, when nothing is connected at Machine:<br>0 = Generic · Pellet extruder (E = volume in mm³)<br>1 = Generic · Filament printer 1.75 mm (E = filament length)<br>2 = Generic · Filament printer 2.85 mm (E = filament length)<br>3 = Weber Additive · DXR25 on a robot (XE = volume x P1)<br>4 = Ginger Additive · Ginger One (E = width x height x length x 0.21) |
+| `density` | Density (D) | 1.25 g/cm3 | 0.5 to 3 | Output | Density of the printed material (g/cm3), for the weight in file names and reports. PLA and PETG about 1.25, PP about 0.9, with glass fibre more. |
+| `first_layer_height` | First Layer Height (H1) | 0 mm | 0 to 10 | Slice | Height of the first layer (mm): the nozzle runs this high above the bed, so the first bead is not pressed into it. 0 = the layer height. |
+| `nozzle_preset` | Nozzle Preset (Nz) | 0 (Own values (Bead Width and Layer Height inputs)) |  | Slice | The nozzle that is screwed in; it sets bead width (mm) and layer height (mm). 0 = own values from Bead Width and Layer Height:<br>0 = Own values (Bead Width and Layer Height inputs)<br>1 = 3 mm flat nozzle, wide bead - bead 5 mm, layer 2 mm (tested)<br>2 = 1 mm nozzle (Weber profile) - bead 1.25 mm, layer 0.5 mm<br>3 = 2 mm nozzle (Weber profile) - bead 2.5 mm, layer 1 mm<br>4 = 3 mm nozzle (Weber profile) - bead 3.6 mm, layer 1.25 mm<br>5 = 4 mm nozzle (Weber profile) - bead 4.8 mm, layer 1.8 mm<br>6 = 5 mm nozzle (Weber profile) - bead 6 mm, layer 2 mm<br>7 = 6 mm nozzle (Weber profile) - bead 7.2 mm, layer 2.4 mm<br>8 = 8 mm nozzle (Weber profile) - bead 10 mm, layer 3.2 mm<br>9 = 2 mm flat nozzle, wide bead - bead 3.3 mm, layer 1.3 mm<br>10 = 4 mm flat nozzle, wide bead - bead 6.7 mm, layer 2.7 mm<br>11 = 5 mm flat nozzle, wide bead - bead 8.3 mm, layer 3.3 mm<br>12 = 6 mm flat nozzle, wide bead - bead 10 mm, layer 4 mm<br>13 = 8 mm flat nozzle, wide bead - bead 13.3 mm, layer 5.3 mm<br>14 = 0.4 mm nozzle, filament printer (Bambu Lab ...) - bead 0.42 mm, layer 0.2 mm<br>15 = 0.6 mm nozzle, filament printer (Bambu Lab ...) - bead 0.62 mm, layer 0.3 mm<br>16 = 0.8 mm nozzle, filament printer (Bambu Lab ...) - bead 0.82 mm, layer 0.4 mm<br>17 = 0.2 mm nozzle, filament printer (Bambu Lab ...) - bead 0.22 mm, layer 0.1 mm |
+| `first_layer_speed` | First Layer Speed (V1) | 0 mm/s | 0 to 100 | Extrusion | Speed of the first layer, in mm/s, for adhesion (the Ginger prints it at about 25 mm/s). 0 = the same as Speed. |
+| `installed_nozzle` | Installed Nozzle (IN) | 0 (Not given) |  | Path | The nozzle that is installed on the machine now, as a tool in a tool changer. It does not change bead width or layer height (the Nozzle Preset does); it warns when the bead does not suit it, Path Check reports beads it cannot lay, and solid fills lay no bead narrower than it where they close gaps:<br>0 = Not given<br>1 = 1 mm flat<br>2 = 2 mm flat<br>3 = 3 mm flat<br>4 = 4 mm flat<br>5 = 5 mm flat<br>6 = 6 mm flat<br>7 = 8 mm flat<br>8 = 10 mm flat<br>9 = 1 mm pointed<br>10 = 2 mm pointed<br>11 = 3 mm pointed<br>12 = 4 mm pointed<br>13 = 5 mm pointed<br>14 = 6 mm pointed<br>15 = 8 mm pointed<br>16 = 10 mm pointed<br>17 = 0.4 mm (filament printer)<br>18 = 0.6 mm (filament printer)<br>19 = 0.8 mm (filament printer)<br>20 = 0.2 mm (filament printer) |
+| `gap_fill` | Gap Fill (Gap) | 0 (Narrower line) |  | Path | How solid layers (bottom, top, solid infill) close what their lines leave open:<br>0 = Narrower line: the line goes on into a gap with a narrower bead, down to the nozzle (default)<br>1 = Even spacing: as Narrower line, and rows and rings are spread so they fill the room, each bead as wide as its spacing (for research)<br>2 = Wider line: as Narrower line, and the line is laid wider (up to 1.8 x the bead) beside what is still open; fuller, but uneven and with short stops (for research)<br>3 = Off: nothing is closed |
+
+## Print Tuning
+
+| ID | Input | Default | Range | Step | What it does |
+|---|---|---|---|---|---|
+| `settings` | Settings (S) | empty |  | Slice | Print Settings to fine-tune. Empty = defaults (5 mm bead width, 2 mm layer height, 50 mm/s). |
+| `wall_speed` | Wall Speed (Vw) | 0 mm/s (print speed) | 0 to 200 | Extrusion | Speed of the walls in mm/s. 0 = the print speed. |
+| `infill_speed` | Infill Speed (Vi) | 0 mm/s (print speed) | 0 to 200 | Extrusion | Speed of ribs, cells, waves and chambers in mm/s. 0 = the print speed. |
+| `bottom_speed` | Bottom Speed (Vb) | 0 mm/s (print speed) | 0 to 200 | Extrusion | Speed of the solid bottom and top layers in mm/s. 0 = the print speed. |
+| `skirt_speed` | Skirt Speed (Vs) | 0 mm/s (first layer speed) | 0 to 200 | Extrusion | Speed of skirt and brim in mm/s. 0 = the speed of the first layer; Min Layer Time slows them with it. |
+| `support_speed` | Support Speed (Vf) | 0 mm/s (print speed) | 0 to 200 | Extrusion | Speed of support fins in mm/s. 0 = the print speed. |
+| `coasting` | Coasting (Co) | 0 mm (off) | 0 to 50 | Extrusion | The extruder stops this far (mm) before every stop or travel move; the pressure in the screw prints the rest. 0 = off. Pellet extruders: about 1 to 2 bead widths. |
+| `prime` | Prime (Pr) | 0 mm (off) | 0 to 50 | Extrusion | After a stop the first move gets the material of this much bead (mm) extra, so the bead starts full. 0 = off. |
+| `travel_lift` | Travel Lift (Lift) | 0 mm (off) | 0 to 20 | Output | G-code machines: the nozzle is lifted this far (mm) for travel moves and comes down at print speed (Z-hop). 0 = off. |
+| `extruder_lag` | Extruder Lag (Lag) | 0 s (as machine) | -1 to 5 | Extrusion | How far the flow of the extruder lags behind the screw, in seconds. 0 = the value of the machine profile (Weber DXR25 and Ginger One bring one, so nothing has to be set); -1 = off; a value of your own from the Extruder Lag Test replaces it (pellet extruders about 0.5 to 2 s). With it every stop and start is planned: before a travel move the screw stops early or turns back (Screw Pull), the nozzle wipes back over its line, and after the travel move the line starts full. Coasting and Prime are then not used. |
+| `screw_pull` | Screw Pull (Pull) | 0 mm3 (as machine) | -1 to 200 | Extrusion | With Extruder Lag: the screw turns back by this much (mm3) before a travel move and pushes the same forward again before the next line, none at the end of the print. 0 = the value of the machine profile (Weber DXR25: 200 mm3, as Weber's own start package); -1 = off. Limited by the machine profile (Weber DXR25: 200 mm3; others: two bead widths of line): more can pull melt up into the feed zone and break the extruder. Written by Machine G-code, Ginger G-code and Toolpath to Robot Lines (DXR). |
+| `lag_slow_stop` | Slow Stop (SlSt) | on |  | Extrusion | With Extruder Lag: allow the screw to stop early and the nozzle to slow down into every stop, so the bead keeps its width to its end. Off = the line runs to its end at full speed and what is left in the screw comes out during the travel move. |
+| `lag_wipe` | Wipe (Wi) | on |  | Extrusion | With Extruder Lag: allow the nozzle to wipe two bead widths back over its own bead before it lifts for a travel move. Off = it lifts where the bead ends. |
+| `lag_push_ahead` | Push Ahead (PuAh) | on |  | Extrusion | With Extruder Lag: allow the screw to push up to twice the amount while the flow has to rise (never more than Max Volume Rate). Off = the screw is never told more than the amount of the move. |
+| `lag_slow_start` | Slow Start (SlGo) | on |  | Extrusion | With Extruder Lag: allow the nozzle to start slowly after a stop and follow the rising flow, so the bead starts full. Off = it starts at its speed and the bead starts thin. |

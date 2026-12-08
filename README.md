@@ -88,14 +88,17 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | | `Non-Planar Check` · `Multi-Axis Check` | Bead height and head clearance for non-planar layers with a vertical nozzle; the same along a tilted tool axis, with tilt, turn speed and flow. Both use the same bead-height limit (0.8 × bead width, calibrated on the printed head; a `Max Layer` set by hand wins) and give NaN, not 0, for points they could not measure |
 | | `Path Heat` | Draws a toolpath coloured by one value per point (layer height, tilt ...) with a title and a colour bar. NaN points are grey and left out of the range; every legend gets its own place |
 | **7 Output** | `Machine` · `Machine G-code` | Built-in G-code machines (e.g. "Ginger Additive · Ginger One (Klipper)") or your own: start, layer and end code and E factor as a `.machine` file in Documents/LARGER/Machines. The way to write G-code for the Ginger One |
+| | `Export` | One component from the finished path to the file, whatever the machine: G-code (or a Bambu `.gcode.3mf`) with a `Machine`, KRL or URScript with the Program of `Robot Program`, a Weber DXR file with Program and `Machine Settings`, or a scaled desktop test print. It writes the same files as `Machine G-code`, `Desktop Test Print`, `DXR Generator` and `Robot Program`, and refuses to save what the machine cannot print. The same `Machine` can also go to `Print Settings`, which then takes its extrusion profile |
 | | `Machine` → `AMS Slot` · `Short Start` | From 2.0.7, Bambu Lab P1S, P1P, X1: `AMS Slot` 1 to 4 loads that slot (and pulls it back at the end), 5 = choose the slot on the printer (`Machine G-code` then writes a `.gcode.3mf` print file); `Short Start` skips nozzle wipe, bed levelling and vibration check |
 | | `Machine` → `Material` · `Nozzle Temperature` · `Fan` · `Acceleration` | From 2.0.7, filament printers: `Material` PLA, PETG, ABS, ASA, TPU, PC or PA sets nozzle and bed temperature, part fan, density and the AMS flush values (Bambu Studio generic profiles); `Nozzle Temperature`, `Bed Temperature` and `Fan` (%) override single values; `Acceleration` (mm/s2) writes M204 S after the start code (Bambu starts with 10000; 1000 is gentle on fine waves). The temperatures stay fixed in the G-code; on the printer you only pick the slot. |
 | | `Send to Printer` | From 2.0.7. Sends the print over the local network and starts it: Bambu Lab (LAN with Developer Mode, or Bambu Connect), Klipper/Moonraker, Prusa (PrusaLink), OctoPrint, Creality stock firmware, Elegoo Centauri Carbon. See [docs/SEND_TO_PRINTER.md](docs/SEND_TO_PRINTER.md) |
 | | `Desktop Test Print` | The same path scaled down as G-code for a desktop filament printer |
+| | `Solid for Slicer` | A surface without thickness made into a closed body and saved as STL, for Bambu Studio, OrcaSlicer, Cura or PrusaSlicer |
 | | `Printer Simulation` | The print head running the path on the machine, with a slider or Play |
 | | `Extrusion and Speed` | Plane, E and F per point for the DXR Generator or G-code |
 | | `Toolpath to Robot Lines` | PTP lines for the DXR Generator (Weber DXR), with a `; layer N` tag per layer |
 | | `Import G-code` | Reads G-code from other slicers or a .dxr file as a toolpath, to check it with `Path Check` |
+| | `Path from Planes` · `Deconstruct Toolpath` | Slicing logic of your own: points or target planes from a script (with widths, heights, flows, roles, layers, speeds where you have them) become a toolpath for every check and output; and back into plain lists |
 | | `Reshape Code` | Reshapes a finished G-code or .dxr file by a Shape Field: only the numbers that change are rewritten |
 | **Curves** (own panel) | `Curve Continuous Infill` · `Curve Fill Zigzag` · `Curve Wall and Zigzag` · `Curve Fill Cells` · `Curve Join and Order` · `Curve Uncross` · `Layers to Curves` · `Curves to Layers` | For your own curves instead of a model: one outline filled as one line, curves joined into one path without crossings, layers as curves and back. `Layers to Curves` gives the real contours of non-planar layers too; `Curves to Layers` uses First Layer Height for the first layer. `Align Curves` and `Alternate Curves` are in the dropdown only. Hidden, so old files still open: `Curve Continuous Path`, `Curve Fill Contour`, `Curve Fill Euler`, `Curve Fill Cross Lines`, `Curve Bridge` and `Join Open Contours` (they do what `Curve Continuous Infill`, `Curve Fill Zigzag` and `Curve Join and Order` do) |
 | **Research** (own panel) | `Compare Variants` · `Weave Variants` · `Weave Test` · `Joint Data` · `Material Field` | Several Shape Fields and variants side by side in one table (inputs `Flat Layers` and `Roof` as on `Reshape Path`); the same zones woven in fourteen ways and measured the same way; a test series of woven double-wall pieces; the joints of a path as data; the toolpath put back onto the part as a direction-dependent material field for FE analysis |
@@ -242,7 +245,7 @@ For printing with a robot, a KUKA or a Universal Robots arm: the cell is describ
 
 | Component | What it does |
 |---|---|
-| `Robot` | The arm: KUKA KR120 R2700-2 by default, a Universal Robots arm (UR3, UR3e, UR5, UR5e, UR10, UR10e), or any six-axis arm with a spherical wrist from a Robots plug-in library file (.xml). It warns when a `Library` file overrides the chosen UR model |
+| `Robot` | The arm: KUKA KR120 R2700-2 by default, another built-in KUKA arm (KR6 R900 sixx, KR10 R1100 sixx, KR150-2; models from ROS-Industrial), a Universal Robots arm (UR3, UR3e, UR5, UR5e, UR10, UR10e, UR15, UR20, UR30), or any six-axis arm with a spherical wrist from a Robots plug-in library file (.xml). It warns when a `Library` file overrides the chosen UR model |
 | `Robot Tool` | Presets: AE20 extruder (Weber DXR25, KUKA), clay extruder V2, pen holder, wool spinner (UR5); or "Own tool": tool centre point as in the Robots plug-in / KUKA (Z from the tip back into the tool; AE20: YZ plane at -460, 3, 108), weight, centre of mass, 3D model. On a UR the TCP is turned so Z points out of the tool, as URScript wants it |
 | `Robot Cell` | Robot, tool and the work base the program counts from (KUKA `$BASE`). Optional inputs `Environment` (meshes for the collision check) and `External Axes`. It warns which inputs a UR ignores |
 | `External Axis` | A rail the robot stands on, or a turntable the part stands on. Connect it to `External Axes` of `Robot Cell` (KUKA only) |
@@ -468,9 +471,42 @@ The first version (`LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`,
 
 ## Development
 
-The source code of the plug-in is kept in a private repository. This repository holds what you need to use LARGER.slicer: the installer, the example definitions, the guides and the downloads. The plug-in itself comes from Rhino's Package Manager. For questions about the code or a collaboration, contact the author (FH Münster).
+**First questions** (colours in the viewport, surfaces, guides, Bambu/Orca): [FAQ](docs/FAQ.md)
 
-**Documentation** ([handbook](docs/README.md)): [Printing principles](docs/PRINTING_PRINCIPLES.md) · [Lessons from the machines](docs/lessons/2026-11-30-weber-machine-test.md) · [Testing](docs/TESTING.md) · [Examples](docs/EXAMPLES.md) · [Decisions](docs/DECISIONS.md)
+**Developer documentation** ([handbook](docs/README.md)): [Architecture](docs/ARCHITECTURE.md) · [Printing principles](docs/PRINTING_PRINCIPLES.md) · [Icons](docs/ICONS.md) · [Testing](docs/TESTING.md) · [Examples](docs/EXAMPLES.md) · [Decisions](docs/DECISIONS.md)
+
+<details>
+<summary><b>Repository structure</b></summary>
+
+```
+LARGER.slicer/
+├── SETUP/                     # Start here: installer, V2 house definition, students file, Extrusion Factor Test, robot library
+├── LARGERslicer/              # Grasshopper 1 plugin (C#)
+│   ├── Components/            # Slicer, Robot, DXR, CNC, Formwork, Export and Utility components
+│   ├── Toolpaths/             # The slicer core (shared with Grasshopper 2)
+│   ├── Resources/             # Component icons
+│   ├── documentations/        # Guides and references
+│   └── build-package.sh/.bat  # Builds the Rhino 7, 8 and 9 Yak packages
+├── LARGERslicer.GH2/          # Grasshopper 2 plugin (Rhino 9)
+└── EXAMPLE FILES/             # Machine-specific definitions and guides
+    ├── 00 - UNIVERSAL ROBOTS - UR5/
+    ├── 00 - WEBER - GINGER [Robotic] 3D Printing/
+    ├── 00 - ZUEND - 3D CNC MILLING/
+    ├── 02 - STRUCTURE - Weave and Reshape/
+    ├── Machines/              # Template Gantry, Template Bed Slinger
+    └── 99 - ARCHIVE/          # Older definitions, kept for reference
+```
+
+</details>
+
+**Build the plugin:**
+
+```bash
+cd LARGERslicer
+./build-package.sh          # or build-package.bat on Windows; optional: new version, e.g. 1.1.14
+```
+
+Creates `dist/largerslicer-<version>-rh9_0-any.yak`, `dist/largerslicer-<version>-rh8_0-any.yak` and `dist/largerslicer-<version>-rh7_0-any.yak`. More: [Plugin README](LARGERslicer/README.md).
 
 ## License
 

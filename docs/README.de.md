@@ -7,7 +7,7 @@ Englisch und gehen genau auf den Code ein. [English](README.md)
 
 | Seite | Inhalt |
 |---|---|
-| [lessons/2026-11-30-weber-maschinentest.de.md](lessons/2026-11-30-weber-maschinentest.de.md) | Gelernt an der Weber DXR25 am 30.11.2026: Dateinamen, Abfahrt, Extrusionsfaktor, keine Sprünge in Menge und Tempo, Layerzeit |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Aufbau des Repositorys, der gemeinsame Slicer-Kern (`LARGERslicer/Toolpaths`), Datenmodell, die Ebene für Grasshopper 1 (Zeilen auf den Komponenten, Rechnen im Hintergrund, Quick Start) und Grasshopper 2, Build, Installationsorte, Pakete, die `obj/`-Eigenheit |
 | [PRINTING_PRINCIPLES.md](PRINTING_PRINCIPLES.md) | Die Regeln, die jeder Pfad einhält, und was der Referenzdruck UNIKAT HEAD V2 (2024) gelehrt hat |
 | [ICONS.md](ICONS.md) | Wie die Icons gezeichnet werden: Stil, Farben je Gruppe, `finish()`, Registrierung, 48 px für Grasshopper 2, neues Icon anlegen, md5-Prüfung |
 | [TESTING.md](TESTING.md) | Wie getestet wurde: Konsolen-Prüfstand, Rhino-9-Testinstanz, Dokumente im Speicher, sichtbare Arbeitsfläche, Messgrößen |
@@ -50,7 +50,7 @@ schließen. Ergebnisse werden angesehen, nicht nur gemessen.
 
 ## Weitere Dokumentation
 
-[README.de.md](../README.de.md) (Benutzerüberblick) · [OWN_MACHINES.md](OWN_MACHINES.md) (eigene Maschinen) · [MILLING_DATA.de.md](MILLING_DATA.de.md) (Schnittdaten fürs Fräsen) · [FISHNET.de.md](FISHNET.de.md) (Fishnet-Netze) · [SEND_TO_PRINTER.de.md](SEND_TO_PRINTER.de.md) (an den Drucker senden) · [BAMBU_AMS.de.md](BAMBU_AMS.de.md) (Bambu Lab, AMS) ·
+[README.de.md](../README.de.md) (Benutzerüberblick) · [FAQ.de.md](FAQ.de.md) (Fragen beim ersten Slicen) · [OWN_MACHINES.md](OWN_MACHINES.md) (eigene Maschinen) · [MILLING_DATA.de.md](MILLING_DATA.de.md) (Schnittdaten fürs Fräsen) · [FISHNET.de.md](FISHNET.de.md) (Fishnet-Netze) · [SEND_TO_PRINTER.de.md](SEND_TO_PRINTER.de.md) (an den Drucker senden) · [BAMBU_AMS.de.md](BAMBU_AMS.de.md) (Bambu Lab, AMS) ·
 [GingerOne.README.md](../LARGERslicer/Resources/GingerOne.README.md) · [Grasshopper 2](../LARGERslicer.GH2/README.md) ·
 [CHANGELOG](../LARGERslicer/CHANGELOG.md) · [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)
 

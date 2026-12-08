@@ -177,6 +177,7 @@ The harness (net8 class library, loaded by `Assembly.Load(bytes)` and called by 
 | Set an input | `Parameter<T>.Set(T[])` (by reflection for typed inputs; `GenericParameter.Set(object[])`), then `Expire()` the parameter and its component |
 | Solve | `doc.Solution.StartWait()` (blocks), or `doc.Solution.Start(SolutionMode.Regular)` and poll |
 | Results | `component.State.Phase`, `State.Data.Messages` (Level, Text, Info), `State.FaultException` (stack trace of a fault), `param.State.Data.Tree().NonNullItems` |
+| Without the editor | `Document.NewInactiveDocument()`, `doc.Objects.Add(obj)`, `doc.Solution.StartWait()`: components of the installed plug-in and of a fresh build (loaded from bytes into a collectible `AssemblyLoadContext`) side by side, each in its own document. `Messages` is not a list: read `Errors`, `Warnings`, `Remarks` |
 | Progress | `((DocumentObject)component).ProgressPercentage` while `Phase` is Computing |
 | Tab | `ObjectProxies.Chapters` (chapter "LARGER", `Sections`, `Proxies` with `Nomen.Slot`, `Icon`) |
 | Presets | `parameter.PresetsWeak` (enumerable) |

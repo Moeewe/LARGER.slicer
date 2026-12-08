@@ -110,7 +110,7 @@ wird aus einer Platte geschruppt, mit einem Kugelfräser geschlichtet und am End
 3. Miss die Platte und stell **Length**, **Width**, **Thickness** und **Material** ein.
 4. Lies **Status**: *READY: about N min* → klick **Save PLT** und lade die Datei in Zünd Cut Center. *STOP: …* → die Zeile sagt, was du ändern musst.
 
-Alles andere ist so eingestellt wie an der Maschine der FH Münster: Der R206-A schruppt von seinem Magazinplatz, ein 6-mm-Kugelfräser schlichtet (von Hand gewechselt, Fräser 1: die Maschine hält an und fragt danach), das Teil wird bis 22 mm Plattendicke mit 4 Haltestegen ausgeschnitten und bleibt in dickeren Platten stecken. Für andere Fräser, feineres Schlichten oder eine andere Halterung nimm `CNC - Rough and Finish` mit `CNC - Plate` und `CNC - Cutter`.
+Alles andere ist so eingestellt wie an der Maschine der FH Münster: Der R206-A schruppt von seinem Magazinplatz, ein 6-mm-Kugelfräser schlichtet aus Platz 1 des Magazins (dort statt des R202-A: vor dem Fräsen einsetzen), das Teil wird bis 22 mm Plattendicke mit 4 Haltestegen ausgeschnitten und bleibt in dickeren Platten stecken. Für andere Fräser, feineres Schlichten oder eine andere Halterung nimm `CNC - Rough and Finish` mit `CNC - Plate` und `CNC - Cutter`.
 
 ### Für Studierende: drei Regeln für die Platte
 
@@ -196,8 +196,10 @@ Gut zu wissen
 
 - Der R206-A schneidet höchstens 22 mm durch. Für dickere Platten wähl *Stays in the plate* oder nimm einen längeren Fräser.
 - *Step Down* 0: aus den Schnittdaten des Materials (Tabelle oben). Fräser, die nicht in der Tabelle stehen: Schaum 1 x, PU-Platte 0.7 x, MDF und Sperrholz 0.5 x, HDF 0.3 x, Hartholz 0.33 x, Acryl 0.2 x der Durchmesser. Probier sie an einem Reststück aus.
-- Bestückt am 30.11.2026 (FH Münster): Platz 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 Gravierstichel, 6 leer (10-mm-Halter), 7 V-Nut-Fräser, 8 leer (10-mm-Halter), 9 Sperrstift. Ein Kugelfräser ist nicht dabei: Example 9 und die Beispieldatei nehmen den Kugelfräser 6 mm als Wechsel von Hand (Fräser 1, `XX351,1`), die Maschine hält an und fragt danach. Prüf vor jedem Auftrag, ob die Plätze noch so sind.
-- Ohne Magazin stell *Magazine* auf "Not set": Dann gibt es eine Datei pro Fräser, dazwischen wechselst du von Hand. Der Nullpunkt muss bleiben.
+- Bestückt am 30.11.2026 (FH Münster): Platz 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 Gravierstichel, 6 leer (10-mm-Halter), 7 V-Nut-Fräser, 8 leer (10-mm-Halter), 9 Sperrstift. Das ist die **Vorlage** von `CNC - Tool Magazine`; der Knopf *Template* stellt sie wieder her. Jeder Platz lässt sich ändern, auch auf die Zünd-Fräser, die als Dateien mitkommen (R205-A, R219-A ...), und auf Fräser, die du mit `CNC - Save Cutter` gespeichert hast; ein Platz aus der Bibliothek behält seinen Fräser über den Namen. Prüf vor jedem Auftrag, ob die Plätze so sind wie in der Maschine.
+- **Der Handwechsel ist gesperrt** (seit 12.2026): Am 04.12.2026 hat die Maschine den Fräser abgelegt und ist ohne neuen zur Platte zurückgefahren. Jeder Fräser muss in einem Magazinplatz 1 bis 8 sitzen (`XX351,11` bis `18`); ein Fräser ohne Platz oder mit Handwechsel (`XX351,1` bis `10`, alte Dateien) stoppt `CNC - Rough and Finish` und `CNC - Own Path` mit STOPP. Example 9 und die Beispieldatei haben die 6-mm-Kugel in Platz 1 statt des R202-A: dort einsetzen.
+- Ein Fräser, der auf einen bei `CNC - Tool Magazine` leeren Platz gestellt ist, gilt als dort geladen (eine Warnung sagt, ihn einzutragen).
+- **Kamera, Ecke der Platte suchen:** Das HP-GL-Handbuch der G3 hat dafür keinen Befehl, nur das Licht der Kamera (`XX191` bis `XX197`), ihren Versatz (`XX992`) und die Kamera als Werkzeug (`SP 8`). Die Kantenerkennung macht Zünd Cut Center (Register → Border). Um sie einzubauen, zuerst an der Maschine einen ZCC-Auftrag mit Kanten-Registrierung exportieren; bis dahin die Platte von Hand an ihre Ecke legen (CNC - Plate, Corner).
 - Nur die Oberseite des Modells zählt; Hinterschnitte lassen sich nicht fräsen.
 
 ⚠️ Der Fräserwechsel (`XX351`) ist mit diesem Plug-in noch nicht gelaufen. Erster Lauf: Schaum, nichts auf dem Tisch, das

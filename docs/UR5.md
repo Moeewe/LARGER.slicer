@@ -12,11 +12,11 @@ vase on the UR5 of the FH Muenster. The old definition `UR5slicer.gh` (Robots pl
 
 | Component | For a UR |
 |---|---|
-| `Robot` | `Robot` choice: UR3, UR3e, UR5, UR5e, UR10, UR10e (Denavit-Hartenberg values of Universal Robots; the arm drawn from Universal Robots' own models, see THIRD-PARTY-NOTICES.md). From 2.0.5 it warns when a `Library` file overrides the chosen UR model |
+| `Robot` | `Robot` choice: UR3, UR3e, UR5, UR5e, UR10, UR10e, UR15, UR20, UR30 (Denavit-Hartenberg values of Universal Robots; the arm drawn from Universal Robots' own models, see THIRD-PARTY-NOTICES.md). From 2.0.5 it warns when a `Library` file overrides the chosen UR model |
 | `Robot Tool` | Presets of the FH Muenster UR5: clay extruder V2, pen holder, wool spinner. "Own tool": the TCP is given as for the KUKA / the Robots plug-in (Z from the tip back into the tool); from 2.0.5 it is turned so Z points out of the tool, as URScript wants it (it was reversed before). The same holds for the AE20 on a UR |
 | `Robot Cell` | Robot, tool and where the work lies. From 2.0.5 it warns which inputs a UR ignores |
 | `Robot Program` | Writes URScript at the output `Code` (called `KRL` up to 2.0.4): set_tcp and set_payload, the start code (the FH start code first asks for compressed air), the extruder on and off where printing starts and stops (digital outputs 0 and 1 as on the FH UR5; own code possible), `movel` along the path at the speed of the path, blended over `Blend` (blends never overlap), and the approach. From 2.0.5 the approach is a `movej([...])` to the solved joint angles instead of `get_inverse_kin`, so the robot moves in the configuration that was simulated. Rows: `Save script` (a `.script` file), `Upload to robot` and the `Robot IP` in the menu |
-| `Robot Simulation` | The arm with its tool and the path printed so far, by slider or Play |
+| `Robot Simulation` | The arm with its tool and the path printed so far, by slider or Play. The clay extruder V2 is drawn with its own model (from the UR5 slicer of 2025); its flat nozzle face lies 10 mm beyond the TCP of that slicer, which is kept as the robot ran (to be measured). Other tools are drawn as rods |
 
 ## Upload to robot
 

@@ -24,6 +24,8 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Path Planner: model in, planned print path out (several ways of building the path are compared, the best comes out, the others as variants). Needs the optional planner library, which is not part of the public plug-in; without it the component says so | Path Planner | next |
 | Design Rules before modelling: what bead width and nozzle allow, how thick to model a wall | Design Rules | released |
 | Reports in plain words on every check component (what is wrong, what to change) | all checks | released |
+| Says what you see and why: legend of the viewport colours in every Quick Start note, Path Check labels its points (in the air, crossing), Slice says flat / angled and where the first and last path lie, Walls says when a surface gets a centred bead, Path Check suggests what to try for overhangs, the version under the Quick Start title and at the end of every Path Check report | Quick Start, Slice, Walls, Path Check | next |
+| FAQ from real student questions (colours, heights, surfaces, guides, Bambu/Orca, which file for which machine) | `docs/FAQ.md`, `docs/FAQ.de.md` | next |
 | House definition version 2: the three workflows of the lab (Ginger, robot multi-axis, own robot path) with LARGER.slicer only | `SETUP/…V2.gh` | released |
 | Extrusion factor test: walls with three factors per machine, measure, get the new factor | `SETUP/LARGERslicer Extrusion Factor Test.gh`, Material Factor | released |
 | Examples for students: seven explained examples in German (vase, box with a top, ornaments, fan by layer, the UR5, milling on the Zünd), each with Control Panel and Result | `LARGERslicer - Beispiele für Studierende.gh` | released |
@@ -41,11 +43,14 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Rail and turntable | External Axis | released |
 | The FH Münster cell in 3D (floor, pedestal, bed, fence, glass, walls); own cells from a .3dm | Cell Geometry | released |
 | Your own machine: a `.machine` text file plus a `.3dm` with the layers Frame, Bed, Z, Y, X, TCP; it moves in the simulation | Machine, Machine Profile | released |
-| Desktop test print: the same path scaled down for Bambu Lab, Prusa, Creality, Elegoo | Desktop Test Print | released |
+| Desktop test print: the same path scaled down for Bambu Lab, Prusa, Creality, Elegoo | Desktop Test Print | released; next version: automatic scale is a standard scale (1:5, 1:10 ...), written into header and file name |
+| Solid for Slicer: a surface without thickness made into a closed body and saved as STL for Bambu Studio, OrcaSlicer, Cura or PrusaSlicer | Solid for Slicer | next |
+| Fit a part to the machine: stand it on a face (click it in Rhino, or Auto: least overhang), turn it, scale it to the largest standard model scale (1:5, 1:10, 1:20, 1:50, 1:100, 1:500 ...) that fits the bed and its kept-free areas; shows what is thinner than one bead at that scale. The scale travels with the geometry through Slice into G-code, KRL and URScript headers and the file name (`_M1-50`) | Fit to Machine | new, Grasshopper 1 only; checked in a Rhino 9 slot, not yet on the canvas by hand |
 | Bambu Lab P1P, P1S, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L as machines: ready-to-print .gcode from the Bambu Studio start/end templates, filament nozzle presets 0.2–0.8 mm, bed, cutter-corner and head checks (not yet run on a printer) | Machine, Machine G-code, Print Settings (Nozzle Preset) | next |
+| Bambu Lab multi-nozzle printers on one nozzle: H2D, H2D Pro (right), H2C (left fixed), X2D (main), H3C, P3C (Bambu Studio templates; plain .gcode not confirmed on these) | Machine, Machine G-code | next |
 | Bambu Lab: AMS slot fixed (1-4) or chosen on the printer (writes a .gcode.3mf print file with the filament for the AMS mapping), short start without wipe, levelling and vibration check | Machine (AMS Slot, Short Start), Machine G-code | new in 2.0.7, first prints on the X1C |
 | Send the print over the local network and start it: Bambu Lab (LAN with Developer Mode, or Bambu Connect), Klipper/Moonraker, Prusa (PrusaLink), OctoPrint, Creality stock firmware, Elegoo Centauri Carbon | Send to Printer | new in 2.0.7, tested against local test servers, not yet on printers |
-| Bambu Lab two-nozzle printers on one nozzle (H2D, H2D Pro, X2D) | – | idea |
+| Export: one component from the path to the file for every machine (G-code, Bambu .gcode.3mf, KRL, URScript, Weber DXR, scaled desktop test print); a Machine also sets the extrusion profile in Print Settings. First step of merging the machine and output components (audit 2026-12-07) | Export | next, checked on a bench in Rhino 9, not yet on the canvas |
 | Extrusion as numbers, not code: E = section × length × flow × factor per machine | Machine Profile | released |
 | Materials with start values (PETG, rPETG, PLA), own materials, material factor from measured widths | Material, Material Factor | released |
 | Robots hanging from the ceiling or on a gantry rail, safety zones beside the fence for braking distances | – | idea |
@@ -69,6 +74,8 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Extrusion and speed from the local layer height and bead width | Extrusion and Speed | released |
 | Weave: beads of two neighbouring walls grip into each other (shift, width, snake, teeth), 14 patterns compared, test series with protocol | Weave Zones, Weave, Weave Variants, Weave Test, Joint Data | released |
 | Reshape: same layers and material, more print height where the part needs it (fanned layers, wider beads, extra layers), eight variants compared, also for finished G-code and .dxr | Shape Field, Reshape Path, Compare Variants, Reshape Code | released |
+| Test series for any part: factors and levels to variants, random print order, specimens laid out on the beds with ids and a protocol, evaluation of the filled-in protocols (mean, scatter, 5 % fractile, joint strength and stiffness) | Test Matrix, Test Bed, Test Results | new, checked in Grasshopper 1 |
+| Screen panels: flat lattices for facades and room dividers, one continuous line per layer, rows touching at one bead spacing, twelve patterns, reliefs that close, lean, twist or breathe with height; with a border a solid for vase mode in any slicer | Screen Pattern | new, checked in Rhino 9 and Grasshopper 1, Body sliced in Bambu Studio, OrcaSlicer and Cura, not printed |
 
 ## Checks before the machine
 
@@ -79,8 +86,11 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Multi-axis check along the real tool axis (bead heights, tilt, turning speed, flow) | Multi-Axis Check | released |
 | Robot: reach, axis ranges and speeds, collisions of robot, tool, axes, printed part, bed and cell | Robot Program | released |
 | Print bed: every path on the bed and below the machine's height | Print Bed | released |
+| Copies on the plate: copy, scale, turn, arrange G-code, paths or geometry; checks bed, kept-free areas and spacing; printed one after the other (head, beam, robot tool kept clear) or together layer by layer (lift over all parts, stops at each seam) | Plate Layout, Plate Sequence | next |
 | DXR/G-code file health check (F0, empty, names, Z) | DXR File Health Check | released |
 | Read any G-code (Cura, Simplify3D, PrusaSlicer, AiSync, Weber .dxr) and check it the same way | Import G-code | released |
+| Slicing logic of one's own: points or target planes from a script become a toolpath (missing widths, heights, layers filled in by named rules), and a toolpath back into lists | Path from Planes, Deconstruct Toolpath | next |
+| Robot cell and robot tool as files: a `.machine` with arm, base, work base, cell model, rail and turntable, tool; `.tool` files with TCP, weight, model | Robot Cell (Machine), Robot Tool (File) | next |
 
 ## CNC milling (Zünd G3)
 
@@ -96,6 +106,7 @@ path: no stops, no travel moves, checked before it reaches the machine.
 
 | Feature | Components | Status |
 |---|---|---|
+| Extruder Lag: stops and starts planned from a measured model of the extruder (screw leads, nozzle speed follows the flow, wipe, limited screw pull), and the Extruder Lag Test that measures it | Print Tuning, Extruder Lag Test | next: checked in G-code with a simulated extruder, not printed |
 | Print Tuning: speeds by line type (wall, infill, bottom, skirt, support), coasting, prime, travel lift; followed by Machine G-code, DXR and KUKA | Print Tuning | released |
 | Fan Schedule for G-code machines (M106 S0-255 / M107 after the layers) | Fan Schedule, Machine G-code | released |
 | Own flat and ball cutters in CNC - Cutter (Cutter 6 and 7), Module 11/21/31 for every cutter | CNC - Cutter | released |

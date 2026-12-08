@@ -110,7 +110,7 @@ is roughed out of a plate, finished with a ball and cut out all round at the end
 3. Measure the plate and set **Length**, **Width**, **Thickness** and **Material**.
 4. Read **Status**: *READY: about N min* → click **Save PLT** and load the file in Zünd Cut Center. *STOP: …* → the line says what to change.
 
-Everything else is chosen as at the FH Münster machine: the R206-A roughs from its magazine place, a 6 mm ball finishes (changed by hand, bit 1: the machine stops and asks for it), the part is cut out with 4 tabs up to a 22 mm plate and stays in a thicker plate. For other cutters, finer finishing or other holding use `CNC - Rough and Finish` with `CNC - Plate` and `CNC - Cutter`.
+Everything else is chosen as at the FH Münster machine: the R206-A roughs from its magazine place, a 6 mm ball finishes from place 1 of the magazine (it replaces the R202-A there: put it in before milling), the part is cut out with 4 tabs up to a 22 mm plate and stays in a thicker plate. For other cutters, finer finishing or other holding use `CNC - Rough and Finish` with `CNC - Plate` and `CNC - Cutter`.
 
 ### For students: three rules for the plate
 
@@ -196,8 +196,10 @@ Good to know
 
 - The R206-A cuts through 22 mm at most. For thicker plates choose *Stays in the plate* or use a longer cutter.
 - *Step Down* 0: from the cutting data of the material (table above). Cutters not in the table: foam 1 x, PU board 0.7 x, MDF and plywood 0.5 x, HDF 0.3 x, hardwood 0.33 x, acrylic 0.2 x the diameter. Try them on a scrap.
-- Loaded on 30.11.2026 (FH Münster): place 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 engraving bit, 6 empty (10 mm holder), 7 V-groove bit, 8 empty (10 mm holder), 9 lock pin. There is no ball cutter in it: Example 9 and the example file take the ball 6 mm as a change by hand (bit 1, `XX351,1`), the machine stops and asks for it. Check before every job that the places are still so.
-- Without the magazine set *Magazine* to "Not set": there is one file per cutter, change it by hand in between. The zero point must stay.
+- Loaded on 30.11.2026 (FH Münster): place 1 2 mm, 2 3 mm, 3 4 mm, 4 6 mm (R206-A), 5 engraving bit, 6 empty (10 mm holder), 7 V-groove bit, 8 empty (10 mm holder), 9 lock pin. This is the **template** of `CNC - Tool Magazine`; its *Template* button puts it back. Every place can be changed, also to the Zünd bits that come as files (R205-A, R219-A ...) and to cutters you saved with `CNC - Save Cutter`; a place chosen from the library keeps its cutter by name. Check before every job that the places are as in the machine.
+- **Changing by hand is locked** (since 12.2026): on 04.12.2026 the machine put the bit away and went back to the plate without a new one. Every cutter has to sit in a magazine place 1 to 8 (`XX351,11` to `18`); a cutter with no place, or set to a change by hand (`XX351,1` to `10`, old files), stops `CNC - Rough and Finish` and `CNC - Own Path` with STOP. Example 9 and the example file have the 6 mm ball in place 1 instead of the R202-A: put it in there.
+- A cutter set to a place that is empty on `CNC - Tool Magazine` is taken as loaded there (a warning says to enter it).
+- **Camera, finding the corner of the plate:** the HP-GL manual of the G3 has no command for it, only the light of the camera (`XX191` to `XX197`), its offset (`XX992`) and the camera as tool (`SP 8`). The edge detection is a job of Zünd Cut Center (Register → Border). To build it in, export a ZCC job with a border registration from the machine first; until then place the plate at its corner by hand (CNC - Plate, Corner).
 - Only the upper side of the model counts; undercuts cannot be milled.
 
 ⚠️ The change of the cutter (`XX351`) has not been run with this plug-in yet. First run: foam, nothing on the table that

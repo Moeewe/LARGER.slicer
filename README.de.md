@@ -87,11 +87,14 @@ Das Slicer-Panel hat sieben Gruppen, in der Reihenfolge, in der du verbindest (s
 | | `Non-Planar Check` · `Multi-Axis Check` | Bahnhöhe und Freiraum des Druckkopfs bei non-planaren Lagen mit senkrechter Düse; dasselbe entlang einer gekippten Werkzeugachse, mit Neigung, Drehgeschwindigkeit und Fluss. Beide nutzen dieselbe Grenze der Bahnhöhe (0,8 × Bahnbreite, am gedruckten Kopf kalibriert; ein von Hand gesetztes `Max Layer` hat Vorrang) und geben NaN statt 0 für Punkte, die sie nicht messen konnten |
 | | `Path Heat` | Zeichnet eine Bahn eingefärbt nach einem Wert pro Punkt (Lagenhöhe, Neigung ...), mit Titel und Farbskala. NaN-Punkte sind grau und zählen nicht zum Bereich; jede Legende bekommt ihren eigenen Platz |
 | **7 Ausgabe** | `Machine` · `Machine G-code` | Eingebaute G-Code-Maschinen (z. B. „Ginger Additive · Ginger One (Klipper)“) oder eigene: Start-, Lagen- und Endcode und E-Faktor als `.machine`-Datei in Dokumente/LARGER/Machines. So entsteht auch der G-Code für den Ginger One |
+| | `Export` | Eine Komponente von der fertigen Bahn zur Datei, egal für welche Maschine: G-Code (oder eine Bambu-`.gcode.3mf`) mit einer `Machine`, KRL oder URScript mit dem Programm von `Robot Program`, eine Weber-DXR-Datei mit Programm und `Machine Settings`, oder ein verkleinerter Desktop-Testdruck. Sie schreibt dieselben Dateien wie `Machine G-code`, `Desktop Test Print`, `DXR Generator` und `Robot Program` und speichert nicht, was die Maschine nicht drucken kann. Dieselbe `Machine` kann auch an `Print Settings` gehen, das dann ihr Extrusionsprofil nimmt |
 | | `Desktop Test Print` | Derselbe Pfad verkleinert als G-Code für einen Filamentdrucker |
+| | `Solid for Slicer` | Eine Fläche ohne Dicke als geschlossener Körper, gespeichert als STL, für Bambu Studio, OrcaSlicer, Cura oder PrusaSlicer |
 | | `Printer Simulation` | Der Druckkopf fährt die Bahn auf der Maschine ab, mit Schieberegler oder Play |
 | | `Extrusion and Speed` | Ebene, E und F pro Punkt für DXR Generator oder G-Code |
 | | `Toolpath to Robot Lines` | PTP-Zeilen für den DXR Generator (Weber DXR), mit einer Markierung `; layer N` pro Lage |
 | | `Import G-code` | Liest G-Code anderer Slicer oder eine .dxr-Datei als Bahn ein, zur Prüfung mit `Path Check` |
+| | `Path from Planes` · `Deconstruct Toolpath` | Eigene Slicing-Logik: Punkte oder Zielebenen aus einem Skript (mit Breiten, Höhen, Fluss, Rollen, Layern, Geschwindigkeiten, soweit vorhanden) werden ein Toolpath für alle Prüfungen und Ausgaben; und zurück in einfache Listen |
 | | `Reshape Code` | Formt eine fertige G-Code- oder .dxr-Datei nach einem Shape Field um: Nur die Zahlen, die sich ändern, werden neu geschrieben |
 | **Curves** (eigenes Panel) | `Curve Continuous Infill` · `Curve Fill Zigzag` · `Curve Wall and Zigzag` · `Curve Fill Cells` · `Curve Join and Order` · `Curve Uncross` · `Layers to Curves` · `Curves to Layers` | Für eigene Kurven statt eines Modells: eine Umrandung als eine Linie gefüllt, Kurven zu einer Bahn ohne Kreuzungen verbunden, Lagen als Kurven und zurück. `Layers to Curves` gibt auch die echten Konturen non-planarer Lagen aus; `Curves to Layers` nimmt für die erste Lage die First Layer Height. `Align Curves` und `Alternate Curves` stehen nur im Ausklappmenü. Ausgeblendet, damit alte Dateien weiter aufgehen: `Curve Continuous Path`, `Curve Fill Contour`, `Curve Fill Euler`, `Curve Fill Cross Lines`, `Curve Bridge` und `Join Open Contours` (sie machen dasselbe wie `Curve Continuous Infill`, `Curve Fill Zigzag` und `Curve Join and Order`) |
 | **Research** (eigenes Panel) | `Compare Variants` · `Weave Variants` · `Weave Test` · `Joint Data` · `Material Field` | Mehrere Shape Fields und Varianten nebeneinander in einer Tabelle; dieselben Zonen auf vierzehn Arten verwoben und gleich gemessen; eine Testreihe verwobener Doppelwand-Stücke; die Fugen einer Bahn als Daten; die Bahn als richtungsabhängiges Materialfeld zurück aufs Bauteil, für eine FE-Analyse |
@@ -222,7 +225,7 @@ Für das Drucken mit dem Roboter, einem KUKA oder einem Arm von Universal Robots
 
 | Baustein | Was er macht |
 |---|---|
-| `Robot` | Der Arm: voreingestellt der KUKA KR120 R2700-2, ein Arm von Universal Robots (UR3, UR3e, UR5, UR5e, UR10, UR10e) oder jeder Sechsachser mit Zentralhand aus einer Bibliotheksdatei des Robots-Plug-ins (.xml). Warnt, wenn eine `Library`-Datei das gewählte UR-Modell überschreibt |
+| `Robot` | Der Arm: voreingestellt der KUKA KR120 R2700-2, ein anderer eingebauter KUKA-Arm (KR6 R900 sixx, KR10 R1100 sixx, KR150-2; Modelle von ROS-Industrial), ein Arm von Universal Robots (UR3, UR3e, UR5, UR5e, UR10, UR10e, UR15, UR20, UR30) oder jeder Sechsachser mit Zentralhand aus einer Bibliotheksdatei des Robots-Plug-ins (.xml). Warnt, wenn eine `Library`-Datei das gewählte UR-Modell überschreibt |
 | `Robot Tool` | Voreinstellungen: AE20-Extruder (Weber DXR25, KUKA), Tonextruder V2, Stifthalter, Wollspinner (UR5); oder „Own tool“: Werkzeugspitze (TCP) wie im Robots-Plug-in bzw. bei KUKA (Z von der Spitze zurück ins Werkzeug; AE20: YZ-Ebene bei -460, 3, 108), Gewicht, Schwerpunkt, 3D-Modell. An einem UR wird der TCP so gedreht, dass Z aus dem Werkzeug zeigt, wie URScript es erwartet |
 | `Robot Cell` | Roboter, Werkzeug und die Basis, von der aus das Programm zählt (KUKA `$BASE`). Optionale Eingänge `Environment` (Meshes für die Kollisionsprüfung) und `External Axes`. Warnt, welche Eingänge ein UR nicht nutzt |
 | `External Axis` | Eine Linearachse, auf der der Roboter steht, oder ein Drehtisch, auf dem das Bauteil steht. An `External Axes` von `Robot Cell` anschließen (nur KUKA) |
@@ -448,9 +451,42 @@ Die erste Fassung (`LARGERslicer Weber Robot and Ginger V1 (Robots plug-in).gh`,
 
 ## Entwicklung
 
-Der Quellcode des Plug-ins liegt in einem privaten Repository. Dieses Repository enthält, was man zum Arbeiten mit LARGER.slicer braucht: den Installer, die Beispieldefinitionen, die Anleitungen und die Downloads. Das Plug-in selbst kommt über den Package Manager von Rhino. Bei Fragen zum Code oder für eine Zusammenarbeit: Kontakt zum Autor (FH Münster).
+**Erste Fragen** (Farben im Viewport, Flächen, Führungen, Bambu/Orca): [FAQ](docs/FAQ.de.md)
 
-**Dokumentation** ([Handbuch](docs/README.de.md)): [Druckprinzipien](docs/PRINTING_PRINCIPLES.md) · [Gelernt an den Maschinen](docs/lessons/2026-11-30-weber-maschinentest.de.md) · [Tests](docs/TESTING.md) · [Beispiele](docs/EXAMPLES.md) · [Entscheidungen](docs/DECISIONS.md)
+**Entwicklerdokumentation** ([Überblick auf Deutsch](docs/README.de.md), Seiten auf Englisch): [Architektur](docs/ARCHITECTURE.md) · [Druckregeln](docs/PRINTING_PRINCIPLES.md) · [Icons](docs/ICONS.md) · [Tests](docs/TESTING.md) · [Beispiele](docs/EXAMPLES.md) · [Entscheidungen](docs/DECISIONS.md)
+
+<details>
+<summary><b>Aufbau des Repositories</b></summary>
+
+```
+LARGER.slicer/
+├── SETUP/                     # Hier starten: Installer, Hausdefinition V2, Studierenden-Datei, Extrusion Factor Test, Roboterbibliothek
+├── LARGERslicer/              # Grasshopper-1-Plugin (C#)
+│   ├── Components/            # Slicer-, Robot-, DXR-, CNC-, Formwork-, Export- und Utility-Komponenten
+│   ├── Toolpaths/             # Der Slicer-Kern (geteilt mit Grasshopper 2)
+│   ├── Resources/             # Komponenten-Icons
+│   ├── documentations/        # Anleitungen und Referenzen
+│   └── build-package.sh/.bat  # Baut die Yak-Pakete für Rhino 7, 8 und 9
+├── LARGERslicer.GH2/          # Grasshopper-2-Plugin (Rhino 9)
+└── EXAMPLE FILES/             # Maschinenspezifische Definitionen und Anleitungen
+    ├── 00 - UNIVERSAL ROBOTS - UR5/
+    ├── 00 - WEBER - GINGER [Robotic] 3D Printing/
+    ├── 00 - ZUEND - 3D CNC MILLING/
+    ├── 02 - STRUCTURE - Weave and Reshape/
+    ├── Machines/              # Template Gantry, Template Bed Slinger
+    └── 99 - ARCHIVE/          # Ältere Definitionen zum Nachschlagen
+```
+
+</details>
+
+**Plugin bauen:**
+
+```bash
+cd LARGERslicer
+./build-package.sh          # unter Windows build-package.bat; optional neue Version, z. B. 1.1.14
+```
+
+Erzeugt `dist/largerslicer-<version>-rh9_0-any.yak`, `dist/largerslicer-<version>-rh8_0-any.yak` und `dist/largerslicer-<version>-rh7_0-any.yak`. Mehr: [Plugin-README](LARGERslicer/README.md).
 
 ## Lizenz
 

@@ -325,7 +325,36 @@ body{margin:0}
   <div class="lhead"><span class="no num">03</span><h2>Was sich geändert hat</h2><p class="lead">Kurz und auf Deutsch. Die vollständige Liste steht im <a href="https://github.com/Moeewe/LARGER.slicer/blob/main/LARGERslicer/CHANGELOG.md">Changelog</a> (Englisch).</p></div>
 
   <article class="rel now">
-    <div><div class="v num">2.0.7</div><div class="d">01.12.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><div class="v num">2.0.10</div><div class="d">01.12.2026</div><span class="chip ok">Aktuelles Release</span></div>
+    <div><h3>Studio und Planer-Varianten in Grasshopper</h3><ul>
+      <li><b>Studio:</b> Neue Komponente: ein Toolpath oder eine G-Code-, DXR- oder PLT-Datei als Produktbilder, direkt in Rhino. Drucke aus ihren Strängen in einer Farbe oder im Verlauf, Frästeile aus Holz, MDF oder Schaum. Bilder und ein Übersichtsblatt mit Text landen im Ordner „LARGER Studio" auf dem Schreibtisch. Braucht Internet.</li>
+      <li><b>Path Planner:</b> Show wählt die Variante (0 = die empfohlene), Card beschreibt sie mit Plaketten, Zeit, Gewicht, Layern und Bahnlänge.</li>
+    </ul></div>
+  </article>
+
+  <article class="rel">
+    <div><div class="v num">2.0.9</div><div class="d">01.12.2026</div></div>
+    <div><h3>Aufgeräumte Beispiele, Status-LEDs</h3><ul>
+      <li><b>Beispiele 1 bis 8 neu angeordnet:</b> wie das Fräsbeispiel: links Titel und „So geht es", dann nummerierte Schritte in farbigen Gruppen (Einstellungen, Bauteil, Slicer, Prüfen), rechts in einem hellen Rahmen die Ausgabe mit Datei und Simulation. Nichts liegt mehr übereinander.</li>
+      <li><b>Status-LED:</b> Eine winzige LED links an jedem Eingang, den ein Control Panel setzen kann: grau = kein Panel setzt ihn, grün = das Control Panel gibt den Wert vor.</li>
+      <li><b>Grasshopper 2:</b> Die Beispiele 1 bis 8 lassen sich wieder einzeln setzen und behalten alle ihre Bausteine.</li>
+      <li><b>Rhino 7:</b> Das Paket baut wieder für Rhino 7.</li>
+    </ul></div>
+  </article>
+
+  <article class="rel">
+    <div><div class="v num">2.0.8</div><div class="d">01.12.2026</div></div>
+    <div><h3>Fräsen: Reichweite, Durchschneiden mit jedem Fräser, eigene Schnittdaten entfernen</h3><ul>
+      <li><b>Tiefe pro Durchgang und Reichweite getrennt:</b> Jede Ebene bleibt in der Tiefe pro Durchgang (2 mm: 5, 3 mm: 11, 4 mm: 14, 6 mm: 22 mm); tiefer geht es in mehreren Ebenen, bis zur Reichweite des Fräsers (eingebaut 50 mm, noch an der Maschine zu messen). Ein 45-mm-Block, 40 mm tief: in MDF 18 Ebenen, in Styrodur 3.</li>
+      <li><b>Jeder Fräser schneidet durch:</b> Dünne Fräser (2, 3, 4 mm auf 6-mm-Schaft) bekommen beim Ausschneiden einen verbreiterten Schlitz; der Bericht sagt, wie weit der Fräser aus dem Halter ragen muss.</li>
+      <li><b>Eigene Schnittdaten:</b> Remove an CNC - Cutting Data nimmt eine eigene Datei heraus (nach Milling/Removed, nichts wird gelöscht); Updates überschreiben eigene Dateien nie.</li>
+      <li><b>Beispiele 9 und 10:</b> auf Styrodur, und sie legen ihre PLT gleich beim Platzieren auf den Schreibtisch.</li>
+      <li><b>Deutsch:</b> Meldungen und Berichte der Druckkette auf Deutsch, Zahlen mit Komma; Maschinendateien bleiben mit Punkt. Anleitungen für Zünd, Schnittdaten, Fishnet, Bambu und Send to Printer auf Deutsch und Englisch.</li>
+    </ul></div>
+  </article>
+
+  <article class="rel">
+    <div><div class="v num">2.0.7</div><div class="d">01.12.2026</div></div>
     <div><h3>Fräsertabelle der Zünd, Easy Mill, Fishnet und Bambu-Drucker</h3><ul>
       <li><b>Zünd G3, Schnittdaten:</b> Material bei CNC - Plate wählen (Schaum, PU-Platte, MDF, Sperrholz, Hartholz, HDF, Acrylglas): Drehzahl, Vorschub, Eintauchen, Schlichtvorschub und wie tief jede Ebene geht kommen aus der Fräsertabelle der Zünd. Kein Fräser geht tiefer, als seine Schneide lang ist (2 mm: 5, 3 mm: 11, 4 mm: 14, 6 mm: 22 mm). Neuer Baustein CNC - Cutting Data; eigene Materialien als .mill-Dateien in Documents/LARGER/Milling.</li>
       <li><b>Eigene Bahnen (CNC - Own Path):</b> eigene Kurven fräsen wie eigener G-Code beim Drucker: pro Kurve Fräser, Vorschub und Tiefe (in Ebenen aus der Fräsertabelle), auf Wunsch ein Vorschub pro Punkt; daraus wird die PLT für die Zünd.</li>
