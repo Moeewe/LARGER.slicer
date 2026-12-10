@@ -406,7 +406,7 @@ body{margin:0}
             <div class="field"><label for="in-h">Lagenhöhe</label><span class="inp"><input id="in-h" type="number" min="0.2" max="20" step="0.1" value="2" inputmode="decimal"><i>mm</i></span></div>
             <div class="field"><label for="in-o">Überlappung</label><span class="inp"><input id="in-o" type="number" min="0" max="60" step="1" value="15" inputmode="decimal"><i>%</i></span></div>
             <div class="field"><label for="in-f">Geschwindigkeit</label><span class="inp"><input id="in-f" type="number" min="60" max="20000" step="100" value="3000" inputmode="decimal"><i>mm/min</i></span></div>
-            <div class="field"><label for="in-k">Extrusionsfaktor</label><span class="inp"><input id="in-k" type="number" min="0.001" max="20" step="0.001" value="1.128" inputmode="decimal"><i>×</i></span></div>
+            <div class="field"><label for="in-k">Extrusionsfaktor</label><span class="inp"><input id="in-k" type="number" min="0.001" max="20" step="0.001" value="1.0" inputmode="decimal"><i>×</i></span></div>
             <div class="field"><label for="in-d">Dichte (Beispiel)</label><span class="inp"><input id="in-d" type="number" min="0.5" max="3" step="0.01" value="1.25" inputmode="decimal"><i>g/cm³</i></span></div>
           </div>
           <div class="out" id="calc-out"></div>
@@ -702,7 +702,7 @@ function T(s) { return LANG === 'en' && Object.prototype.hasOwnProperty.call(I18
   // ---- printer profiles + calculator (same presets as the Machine Profile component)
   (function () {
     var M = [
-      { t: 'Weber DXR', kind: T('Weber Additive · Extruder am Roboter'), k: 1.128, rect: true, fil: 0, unit: '× P1', out: 'DXR',
+      { t: 'Weber DXR', kind: T('Weber Additive · Extruder am Roboter'), k: 1.0, rect: true, fil: 0, unit: '× P1', out: 'DXR',
         d: T('Granulatextruder von Weber an einem KUKA-Industrieroboter. Der Slicer schreibt DXR-Code; die Steuerung multipliziert E zusätzlich mit ihrem Förderwert P1.') },
       { t: 'Ginger One', kind: T('Ginger Additive · Granulatdrucker'), k: 0.21, rect: true, fil: 0, unit: 'E', out: T('G-Code'),
         d: T('Granulatdrucker mit eigener Steuerung. Er liest G-Code; E bestimmt, wie weit sich die Förderschnecke dreht.') },

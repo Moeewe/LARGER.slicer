@@ -1,0 +1,66 @@
+# LARGER.slicer machine: a large pellet portal on floor rails with its nozzle fixed at 45 degrees (demo).
+# Drawn after photos of a real portal in a hall; the sizes are estimates, it is a demo machine for trying
+# big parts on leaning layers (the boat: EXAMPLE FILES/03 - BOAT - 45 Degree Printing). Not that machine.
+# The guide: docs/OWN_MACHINES.md
+#
+# How it moves: the portal (two towers and the top beam) travels on its floor rails in Y, the print beam
+# rides up the towers in Z, the head runs along the beam in X.
+# The nozzle is fixed at 45 degrees: Z turned by 45 degrees about X, as Slice turns its layers with Angle 45
+# (Plane unturned). The head leans towards -Y; the layers stack from +Y towards -Y as they rise.
+# Slice with Angle 45; flat or non-planar layers get an UNUSUAL warning on this machine.
+
+name = Demo Portal 45
+manufacturer = LARGER demo
+kind = gantry
+axes = X head, Y gantry, Z beam
+nozzle angle = 45
+prefix = DP45
+extension = .gcode
+# print floor 4.5 x 10 m; up to 2.8 m (above that the hopper meets the plates under the top beam)
+bed = 4500 x 10000 x 2800
+
+nozzles = 8 10 12 15
+extrusion factor = 1
+first layer factor = 1
+filament diameter = 0
+section = rectangle
+travel speed = 12000
+min move time = 50
+# pellet screw (mm3): only a small pressure relief at stops, never a long pull into the feed zone
+screw pull = 300
+max screw pull = 500
+
+material = PP GF30
+bed temperature = 0
+nozzle temperature = 230
+fan = 40
+
+model = Demo Portal 45.3dm
+note = Demo machine, sizes estimated from photos. Nozzle fixed at 45 degrees: slice with Angle 45.
+
+[start]
+; START CODE for {material} on a 45 degree portal
+G21
+G90
+M83
+G28
+M104 S{nozzle}
+M109 S{nozzle}
+G92 E0
+; end of start code
+
+[layer]
+; layer {layer}
+
+[after layer 2]
+M106 S{fan} ; fan {fan %} %
+
+[end]
+; END CODE
+M107
+M104 S0
+G91
+G1 F3000 Z100
+G90
+M84
+; end of end code

@@ -39,7 +39,7 @@ Every drawing is a real layer from the slicer (part 300 × 190 mm, bead 5 mm). S
   <img alt="Ten infill patterns as single continuous toolpaths: ribs, meeting ribs, honeycomb, stretched honeycomb, grid, wave, truss, meander, chamber wall, truss wall" src="docs/readme-infill-light.png" width="100%">
 </picture>
 
-**Draw your own infill:** sketch curves over the part in top view and connect them to `Locations` of `Infill Ribs`: each curve that runs from wall to wall becomes a rib that follows it, as part of the same line (from 2.0.5 `Infill Ribs` filters crossing curves itself, as `Infill Sketch` did; `Infill Sketch` is hidden, old files still open).
+**Draw your own infill:** sketch curves over the part in top view and connect them to `Sketch` of `Infill Sketch` (between `Walls` and `Continuous Path`): each curve that runs from wall to wall becomes a rib that follows it, two fused beads as part of the same line; `Meet` makes two ribs, one from each wall, that lock on the curve. Curves that cross an earlier one are left out with a warning. `Infill Ribs` takes drawn curves at `Locations` too, together with evenly spaced ribs. LARGER.app has the same as *Drawn infill*.
 
 ## Bottoms without stopping
 
@@ -75,7 +75,7 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | | `Best Angle` · `Self Support Check` · `Self Supporting Envelope` | The slice angle with the least overhang, where the part hangs over too far, and the least material that makes it self-supporting |
 | **4 Walls and fill** | `Walls` | Bead inside, centred on or outside the geometry; with "Outside" further walls go outward (from 2.0.5; they went inward before) |
 | | `Bottom Fill` | Closed bottom as one line: zigzag or contour. `Top Layers` (from 2.0.5) closes the top with solid layers in the same pattern |
-| | `Infill Ribs` · `Infill Cells` · `Infill Wave` · `Infill Chambers` | Infill spliced into the wall path. `Infill Ribs` takes drawn curves too (rows `Spacing` and `Meet`). `Infill Wave` passes the layers through with a warning when `Depth` is too small |
+| | `Infill Ribs` · `Infill Sketch` · `Infill Cells` · `Infill Wave` · `Infill Chambers` | Infill spliced into the wall path. `Infill Sketch`: your own curves drawn in top view become ribs. `Infill Ribs` takes drawn curves too (rows `Spacing` and `Meet`). `Infill Wave` passes the layers through with a warning when `Depth` is too small |
 | | `Split Infill` | Takes the layers of an infill component apart: `Infill` (the infill alone, two open ends at the wall; `Ends` = Closed joins them, `Wall Gap` sets the distance to the wall line) and `Walls` (the plain walls). Each goes into its own `Continuous Path` |
 | | `Support Fins` | Thin fins outside the part that hold up overhangs, as part of the same line |
 | **5 Path** | `Continuous Path` | Flat layers with an open seam (gap of one bead width), or a spiral for single walls. Seam Mode, Min Layer Time, Short Lap Time, Max Volume Rate |
@@ -96,6 +96,9 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | | `Send to Printer` | From 2.0.7. Sends the print over the local network and starts it: Bambu Lab (LAN with Developer Mode, or Bambu Connect), Klipper/Moonraker, Prusa (PrusaLink), OctoPrint, Creality stock firmware, Elegoo Centauri Carbon. See [docs/SEND_TO_PRINTER.md](docs/SEND_TO_PRINTER.md) |
 | | `Desktop Test Print` | The same path scaled down as G-code for a desktop filament printer |
 | | `Solid for Slicer` | A surface without thickness made into a closed body and saved as STL, for Bambu Studio, OrcaSlicer, Cura or PrusaSlicer |
+| | `Offset Along Normals` | Surfaces, Breps, SubDs or meshes offset square to the surface (along the normals, against them or both sides), several distances at once, sharp or round corners; with Solid the wall between surface and offset as a closed body. For modelling: second skins, wall faces, formwork faces |
+| | `Continuous Model` | A skin and the ribs drawn on it become one Continuous Toolpath Model: every rib a fold (two surfaces 0.85 bead widths apart that turn back at the free end), ribs on ribs, crossings split, cells opened at one end; says whether every layer is one line |
+| | `Mid Surfaces` | A print path back to NURBS mid surfaces of its walls and infill webs (u along the bead, v over the layers), with the thickness of each from the bead width, the joints and where walls touch; for a structural calculation, a section drawing or a light model |
 | | `Printer Simulation` | The print head running the path on the machine, with a slider or Play |
 | | `Extrusion and Speed` | Plane, E and F per point for the DXR Generator or G-code |
 | | `Toolpath to Robot Lines` | PTP lines for the DXR Generator (Weber DXR), with a `; layer N` tag per layer |
@@ -105,7 +108,7 @@ The Slicer panel has seven groups, in the order you connect them (its dropdown s
 | **Curves** (own panel) | `Curve Continuous Infill` · `Curve Fill Zigzag` · `Curve Wall and Zigzag` · `Curve Fill Cells` · `Curve Join and Order` · `Curve Uncross` · `Layers to Curves` · `Curves to Layers` | For your own curves instead of a model: one outline filled as one line, curves joined into one path without crossings, layers as curves and back. `Layers to Curves` gives the real contours of non-planar layers too; `Curves to Layers` uses First Layer Height for the first layer. `Align Curves` and `Alternate Curves` are in the dropdown only. Hidden, so old files still open: `Curve Continuous Path`, `Curve Fill Contour`, `Curve Fill Euler`, `Curve Fill Cross Lines`, `Curve Bridge` and `Join Open Contours` (they do what `Curve Continuous Infill`, `Curve Fill Zigzag` and `Curve Join and Order` do) |
 | **Research** (own panel) | `Compare Variants` · `Weave Variants` · `Weave Test` · `Joint Data` · `Material Field` | Several Shape Fields and variants side by side in one table (inputs `Flat Layers` and `Roof` as on `Reshape Path`); the same zones woven in fourteen ways and measured the same way; a test series of woven double-wall pieces; the joints of a path as data; the toolpath put back onto the part as a direction-dependent material field for FE analysis |
 
-Hidden from the tab, so old files still open: `Ginger G-code` (from 2.0.5; use `Machine` with the Ginger One and `Machine G-code`, as `Quick Start` does), `Infill Sketch` (use `Infill Ribs`), `Slice Options`.
+Hidden from the tab, so old files still open: `Ginger G-code` (from 2.0.5; use `Machine` with the Ginger One and `Machine G-code`, as `Quick Start` does), `Slice Options`.
 
 The Quick Start section has one component per example (`Example 1` to `Example 9`); each places its example with the print settings above it, so the canvas holds one clear chain. `Quick Start - All Examples` places all eight slicer examples at once: 01 flat layers, 02 non-planar, 03 multi-axis, 04 a part with an opening, 05 angled layers, 06 `Easy Slicer` (a vase as a spiral), 07 a non-planar head on the Ginger One (Klipper), sliced along its own surface ("Follow the surface"), with Printer Simulation, and 08 a vase with `Surface Pattern`. From 2.0.5 every slicer example has a `Control Panel` and a `Result` beside it, and Output A writes G-code with `Machine` + `Machine G-code`.
 

@@ -44,13 +44,19 @@ base name = Bed
 # ---- the tool: a .tool file next to this file or in Documents/LARGER/Tools (no line = Robot Tool gives it)
 tool = AE20 Extruder
 
+# ---- axes of the controller that something else already drives (optional): no rail or turntable may take them.
+# On the Weber DXR25 (KUKA KRC5) E1 drives the screw of the AE20 extruder:
+controller axis E1 = AE20 extruder screw
+
 # ---- external axes (optional): at most one rail and one turntable, named E1 ... E6 as in the KUKA program.
+# The name is the axis of YOUR controller that drives it: LARGER does not assume E1 (on many cells E1 is already
+# the extruder, as here). Ask whoever set up the controller, or look in its machine data.
 # rail:      dir = the way the robot moves, range in mm, speed in mm/s
-# axis E1 = rail dir 1 0 0 range 0 6000 speed 1000 offset 0 smoothing 300
+# axis E2 = rail dir 1 0 0 range 0 6000 speed 1000 offset 0 smoothing 300
 # turntable: at = centre of the table, up = its axis (default 0 0 1), range in degrees, speed in degrees/s
-# axis E2 = turntable at 2000 0 700 range -360 360 speed 90 coupled machine 2
+# axis E3 = turntable at 2000 0 700 range -360 360 speed 90 coupled machine 2
 
 # ---- printing: the extrusion of the extruder on this robot (as on every .machine)
-extrusion factor = 1.128
+extrusion factor = 1.0
 filament diameter = 0
 section = rectangle

@@ -77,15 +77,19 @@ Speeds are entered in **mm/s** and kept in **mm/min** (the F of G-code and DXR):
   - print speed = `Speed`, on the first layer `FirstLayerSpeed` if set (adhesion; the 2024 head:
     25 mm/s = F1500);
   - **Min Layer Time**: a layer that would be done sooner is printed slower,
-    `F_layer = min(F, printed length x 60 / (MinLayerTime - travel time))`, never below Min Speed. The
-    first layer is slowed from its own First Layer Speed, and skirt and brim count for the time of
-    the first layer (they are printed right before it);
+    `F_layer = min(F, printed length x 60 / (MinLayerTime - travel time))`. The first layer never
+    runs below Min Speed; every other layer may go below it, down to 3 mm/s, to keep its time
+    (rule R10, section 10.3). The first layer is slowed from its own First Layer Speed, and skirt
+    and brim count for the time of the first layer (they are printed right before it);
   - **Short Lap Time** (rule of the 2024 head): laps shorter than `min + 0.7464 x (max - min)` of all
     lap lengths get Short Lap Time, longer ones Min Layer Time, changing linearly over 5 laps; the
     first layer counts by its length but does not set min and max (`PathEngine.LayerTargets`);
   - **Max Volume Rate** (mm³/s): no move asks the extruder for more,
     `F = min(F_layer, MaxVolumeRate x 60 / (bead section x Flow))`, never below Min Speed (the
     Ginger gives about 330 mm³/s).
+  - **Overhang Control** (rule R9, section 10.2): a wall move over a steep overhang runs slower than
+    its layer, down to 60 %. The one place where F changes inside a layer besides Max Volume Rate;
+    the change is spread over ten bead widths like every other (`SmoothSpeed`).
 - Moves without extrusion run at Max Speed, except moves that go down towards the part (the way in):
   these run at print speed, so a wrong height is seen before the nozzle hits.
 - Optional `compensateWithSpeed`: the extruder keeps its nominal output and the speed follows the
@@ -103,10 +107,29 @@ Speeds are entered in **mm/s** and kept in **mm/min** (the F of G-code and DXR):
 | Weber DXR profiles (Cura, Weber start package) | nozzle 1 / 2 / 3 / 4 / 5 / 6 / 8 mm → bead 1.25 / 2.5 / 3.6 / 4.8 / 6 / 7.2 / 10 mm, layer 0.5 / 1 / 1.25 / 1.8 / 2 / 2.4 / 3.2 mm (about 1.2 x and 0.4 x the nozzle) |
 | Weber quick guide | bead 0-50 % (about 20 %) wider than the nozzle, layer 25-50 % of the nozzle; pointed nozzle bead 0.7-1.3 x, flat nozzle 1.0-1.8 x |
 | FH Muenster, tested on the DXR | 3 mm flat nozzle, 5 mm bead, 2 mm layer; "Wide" presets scale it (bead 5/3 x, layer 2/3 x the nozzle) and say "print a test wall first" |
-| `Nozzles.Check` | warns when the layer is > 80 % of the nozzle (bead hardly pressed) or < 25 % (extruder pushes hard) |
-| Print Settings (from 2.0.5, as Easy Slicer) | warns when the layer height is > 0.6 x the bead width |
+| `BeadRules` (rule table, below) | every check of nozzle, bead and layer in GH1, GH2 and the Rhino plug-in |
 | CEAD 45° sheets | layer height N/4..N/2, overlap 5-10 % of the layer width; wall of two beads CO90 = 2 LW - OL, at 45° CO45 = ½√2 (2 LW - OL); finish thickness LW45 = √2 t_finish (with milling √2 (t_finish - t_milling)) |
 | Ginger handbook | layer ≤ 0.6 N, LW ≥ 1.5 N, LW / LH ≥ 2, corner radius ≥ 0.5 N, double bead 0.8-0.9 LW |
+
+### The rule table: `Toolpaths/BeadRules.cs` (since 09.12.2026)
+
+One table for every check between nozzle, bead width and layer height: Print Settings, Slice, the settings table,
+Machine G-code (`UNUSUAL on …`), Design Rules and the desktop G-code check all take their limits and texts from it.
+Every rule is a ratio, so it holds for any nozzle (0.4 mm filament to 8 mm pellet, pointed, flat, filament), and
+BR-05 needs no nozzle at all. Every rule only **warns** (orange): what was found, why it matters, what to do
+instead, "Only a warning: nothing is locked". Nothing becomes an error: people try unusual beads on purpose.
+
+| Id | Rule | Why |
+|---|---|---|
+| BR-01 | layer ≤ 80 % of the nozzle | the strand leaves the nozzle about as thick as the opening; only the step from nozzle to layer presses it on. Higher = laid on, not pressed: narrow contact, weak bond, grooves, rolls off in curves |
+| BR-02 | layer ≥ ¼ of the nozzle | squashed to a fraction: pressure rises, screw can stall or slip, nozzle scrapes the layer below |
+| BR-03 | bead ≤ 1.3 x pointed, 1.8 x flat, 2 x filament nozzle | only the flat face shapes the bead; beyond it the melt runs free: wavy edges, too little pressure |
+| BR-04 | bead ≥ 0.7 x pointed, 1.0 x flat nozzle | the strand is pulled thinner than the opening: thin spots, tears, the face drags over neighbours |
+| BR-05 | layer ≤ 60 % of the bead | a tall bead stays round: narrow contact to neighbours and the layer below |
+
+Each warning is one line per part, so `Text/de.tsv` translates every part once and exactly. Ids never change
+(`D-01`); a new rule gets the next number. LARGER.app keeps its own copy in Rust (`src/presets.rs`, `src/rules.rs`)
+and should follow this table.
 
 ## 6. Start, seam and end of a print
 
@@ -178,7 +201,7 @@ as the hand-made scripts) or the squashed-bead area.
 |---|---|---|
 | Ginger One (Marlin), `GIN` | relative E (M83) = 0.21 x w x h x length, at 100 % flow | factor 0.21, rectangle (factor of the GCODE MAKER in the FH Muenster definition) |
 | Ginger One (Klipper), `GIK` | volume in mm³ x 1.0 (as the Klipper script did); confirm with the Klipper `rotation_distance` | factor 1.0, rectangle |
-| Weber DXR25 on a KUKA robot | `G91 XE=[value*P1] G90` per move: relative extrusion, P1 = the material factor set on the controller | factor 1.128 (an old Cura value), rectangle, unit "x P1" |
+| Weber DXR25 on a KUKA robot | `G91 XE=[value*P1] G90` per move: relative extrusion, P1 = the material factor set on the controller | factor 1.0 (printed 30.11.2026; 1.128, an old Cura value, bulged), rectangle, unit "x P1" |
 | Generic pellet extruder | volume in mm³ | factor 1 |
 | Filament printers (1.75 / 2.85 mm), Desktop Test Print | filament length | filament diameter |
 
@@ -406,7 +429,9 @@ The laps shrink r 18 → 9 → 1.5 mm with about 1.8 mm sideways and 0.25 mm ver
 crown is closed by a nearly flat spiral whose beads overlap sideways by about 55 % with E for
 t ≈ 0.95 mm, effectively a 2 mm top skin. F drops to 11.5 mm/min (T stays ≥ 40 s). In the plug-in, on
 a part closed at the top the last lap runs from the last ring into its middle at half a layer height,
-closing the crown; loops down to 1.5 bead widths long are kept there.
+closing the crown; loops down to 1.5 bead widths long are kept there. Since 09.12.2026 the laps
+before it lie closer where the surface turns flat (rule R8, section 10.1), and a crown that gets too
+short for its layer time is named in a warning (R10, section 10.3).
 
 ### 9.6 Overlaps, and how they are avoided now
 
@@ -496,3 +521,141 @@ each ring and stored in an (angle, Z) grid. Layer count = round(mean bottom-to-c
 first layer and one layer above it are flat. Note: V2's rings are not iso-lines of any simple field
 (geodesic ratio, planar Z, vertical-plane meridians were all tested); they came from a loft of the
 definition's own curves. The blend was chosen for low head grazing.
+
+---
+
+## 10. Rules of the Weber head of December 2026: side step, steep overhangs, short laps (R8 to R12)
+
+The head printed in pellets on the Weber DXR25 on 08. and 09.12.2026 sagged at the chin and fell in
+at the crown. LARGER.app got five rules from it (its README, "Path rules", R8 to R12); the plug-in
+keeps the same numbers. R8 to R10 are built here (09.12.2026), R11 is mostly there from earlier
+prints, R12 is not built. The limits 0.3 x bead width and 3 mm/s were set on that one head, not by a
+test series. Nothing of this section is printed from the plug-in yet. `tests/RuleBench` holds both
+programs to the same cases.
+
+### 10.1 R8 Side step: closer laps where the surface lies flat
+
+- **No lap of a path that follows a surface steps more than 0.3 x bead width sideways** beside the
+  lap below (`MeridianWarp.SideStep`). Section 3 allows half a bead width for any path; this is the
+  tighter rule for laps that carry themselves over a crown or under a chin.
+- Where the surface lies flat, **the laps lie closer** instead: the gap along the surface becomes
+  0.3 x bead width / (layer height x n_z) of a layer, n_z being how flat the flattest tenth of the
+  ring lies. **Never closer than half a layer**, and **not on the last small rings** (shorter than a
+  circle of 3 bead widths radius: there the crown closure of section 9.5 takes over).
+- Slice Guide Mode "Follow the surface" does it by itself (`MeridianWarp.CloseLaps`): the grid of
+  u over (Z, angle) is stretched, so the path, the lap count and the flat first layers follow without
+  another step. The change in spacing is spread over one lap, never looser than the rule asks.
+- **The step is measured, not worked out**: two neighbouring laps as they lie on the wall, seen from
+  above, the flattest tenth of the ring's *length*. On a part that is not round the laps dip and lie
+  unevenly (at a jaw further apart than around the neck beside it), and a jaw that stands far out
+  is a short angle around the centre but a long way. The lean of the wall times the mean gap of the
+  ring came out a fifth too small on the head and left its jaw at up to 1.47 mm.
+- **The amount follows the step**: the shell law of section 9.3 (`BeadLaw`), nothing new.
+- The slicer says how many laps lie closer and how many laps the part has now. Dome of radius 60 mm,
+  bead 4, layer 1.75 (RuleBench): largest side step 1.68 → 1.20 mm (allowed 1.2), 65 → 70 laps,
+  gap along the surface 1.24 to 1.74 mm. The head: section 10.6.
+
+### 10.2 R9 Steep overhangs: slower, and more fan (Overhang Control)
+
+- **Every wall move is measured against what the layer below printed**, along the tool axis
+  (`Overhang.Angles`): the angle of its step, atan(sideways step / height above the closest point).
+  Less than 0.3 x bead width aside counts as carried (angle 0); on a path that follows a surface the
+  angle of the step alone counts, since R8 sets the step right at that limit. A long move is measured
+  at its middle. Layers that touch the bed while they lean are carried by the bed.
+- **One odd step does not count**: the angles are calmed along the path, middle value over 3.5 and
+  mean over 4.5 bead widths of path (the app: seven and nine points; the plug-in weighs by length,
+  because its paths keep long straight moves).
+- **Slower from 45 degrees**, down to **60 % of the layer's speed at 65 degrees and more**
+  (`Overhang.SpeedShare`), never below Min Speed x 0.6 or 3 mm/s.
+- **More fan per layer, in quarters** between the machine's own value and full power, by the
+  steepest tenth of the layer's printed length (`Overhang.FanGrade`): up at once, down only when
+  the next two layers ask for less.
+- Written as `M106` by Machine G-code and Ginger G-code (with a comment `; overhang`; the machine's
+  own fan lines, e.g. the Ginger's `M106 S153` after layer 4, stay the base) and as
+  `V.P.VAR_fan` + `L fan_sub.nc` by the DXR Generator (robot lines carry `; fan +75`; a Fan
+  Schedule stays the base and is taken up again where the overhang ends).
+- **On by itself for pellet machines** (a profile without a filament diameter: Weber DXR25, Ginger
+  One), off for filament printers; Print Tuning > Overhang Control switches it (By the machine / On /
+  Off). Every output says how many moves and layers it changed.
+
+### 10.3 R10 Layer time of short laps
+
+- **A layer that gets short may run below Min Speed, down to 3 mm/s** (`PathEngine.ShortLapSpeed`,
+  180 mm/min), to keep its minimum layer time. Not the first layer: it keeps Min Speed, it has to
+  stick. (Weber print of 09.12.2026: 26 down to 4 s instead of 35 s at the crown, it fell in.)
+- **Not slowed twice**: a layer the layer time has slowed below Min Speed is not slowed again by
+  R9; an overhang move never runs below the larger of Min Speed x 0.6 and 3 mm/s.
+- **Layers that even so take less than three quarters of their time are named in a warning**
+  (`PathEngine.ShortLapWarning`, in the reports of the outputs and of Path Check): cool well, or
+  stop the print before them.
+- With Extruder Lag the nozzle still follows the flow where the amount changes (`StopGo`), which
+  can take a single move a little below 3 mm/s (dome: 172 mm/min). That is the rule of section 6,
+  not this one.
+
+### 10.4 R11 No jumps: what is there
+
+- The second lap of a climbing path starts at 40 % of its height and amount and reaches all of it
+  over one lap (`PathEngine.FirstClimb`, since 30.11.2026).
+- Speed changes over ten bead widths, never from one move to the next (`SmoothSpeed`, section 4);
+  the slowing of R9 and R10 goes through it.
+- No short moves: points closer than max(0.5, 0.2 x bead width) are dropped (`LeadEngine.Thin`,
+  section 4), which covers the app's 0.3 mm.
+- A DXR gets one layer call per lap (the DXR Generator calls `layer_sub.nc` where the layer number
+  of the robot lines changes; RuleBench counts them on the dome).
+- **Open:** the amount is not spread over ten bead widths on its own. It follows the bead height
+  point by point (shell law), which is smooth on a surface-following path but not guaranteed. And
+  "no step back at a lap join" is not measured by any check of the plug-in.
+
+### 10.5 R12 Multi-axis lean: not built
+
+In the app the nozzle of a robot leans towards the lap below (the angle of the step less 15 degrees,
+at most 30 outwards, 15 inwards at a crown). In the plug-in "Follow the surface" keeps the nozzle
+vertical (`MeridianWarp.TiltTool = false`). Building it needs the lean, its averaging, the bead law
+along the leaning axis and the collision check together; it is left as its own piece of work.
+
+### 10.6 The head, measured (09.12.2026)
+
+**The plug-in's own "Follow the surface"** on `Resources/Head.3dm`, in a Rhino 9 slot with
+`tests/HeadBench` (the core calls of Slice, Walls and Continuous Path; no canvas): bead 4, layer 1.85,
+Ginger One, Speed 25 mm/s, Min Speed 10 mm/s, layer time 35 s (short laps 40 s).
+
+- **R8:** 119 → 131 laps, 55 of them closer. The flattest tenth of a lap steps at most 1.26 mm
+  sideways beside the closest point of the lap below at the jaw (before: 1.25 to 1.47 mm, laps 15
+  to 29), in plan 1.19 to 1.22 mm there. Ten laps are 2 to 10 % over the 1.2 mm (the check allows
+  2 % and fails on them): nine between lap 15 and 35 at the jaw with 1.23 to 1.26, and lap 124, the
+  last before the small rings, with 1.32. No lap lies closer than 1.12 mm on average (half a layer: 0.93).
+- **Single places step further:** up to 3.4 mm at the front of the face (laps 37, 61, 65; around
+  X -25, Y -50), where the field lays two laps about a double gap apart. Less than a tenth of a lap, so the rule does not see
+  them; R9 slows them and raises the fan. Open.
+- **R9:** fan 25 % of the way to full from lap 15, 50 % from 17, 75 % from 20, back to the machine's
+  value by lap 34 (jaw and chin); 25 % from lap 95, 50 % from 99, 75 % from 104, 100 % from 109 (the
+  crown). Ten changes, the fan never flickers. 3266 moves over 45 degrees run at 180 to 581 mm/min.
+  DXR: `V.P.VAR_fan` 50, 62, 75, 88, 75, 62, 50, 62, 75, 88, 100; one layer call per lap (131).
+- **R10:** the last ten laps 97 mm 32 s, 90 / 30, 82 / 27, 72 / 24, 62 / 21, 53 / 18, 42 / 14, 32 / 11,
+  22 / 7, 17 mm 6 s; nine laps (123 to 131) in the warning; no move below 3 mm/s.
+
+**The two programs on one path** (without Rhino):
+
+LARGER.app slices its demo head along the surface (133 laps, 38.05 m, bead 4, layer 1.85, Ginger One,
+35 / 40 s layer time, its own R8); RuleBench runs the plug-in's R9 and R10 over that same path
+(`RULEBENCH_HEAD`, see its README).
+
+- **Speed: the two programs agree** to 0.4 % over all moves (0.5 % at the 2834 moves over 45 degrees).
+- **On this head R9 hardly changes the speed.** Every lap is already slowed by its layer time to
+  about 230 to 650 mm/min, and an overhang never runs below Min Speed x 0.6 = 360 mm/min: at the chin
+  384 → 360 mm/min (lap 26); laps that already run below 360 are not slowed at all. What R9 does on
+  the head is the fan.
+- **Fan, plug-in:** 25 % of the way to full from lap 16, 50 % from 17, 75 % from 20, down to 0 by
+  lap 38 (the chin); 25 % from lap 99, 50 % from 103, 75 % from 108, 100 % from 112 (the crown).
+  **The app gives 100 % at the chin (laps 23 to 32)** and reaches each step at the crown two to
+  three laps earlier; the same quarter in 104 of 129 laps, within one quarter in 126. The app
+  measures a lap against the closest *point* of the lap below, which adds a little of the way along
+  the lap to the step; the plug-in measures against the line and finds 53 to 58 degrees for the
+  steepest tenth of the chin laps. 60 degrees is the step from 75 to 100 %. Which of the two the
+  chin needs is for a print to say.
+- **Lap times** differ by 0.2 s on average. The last ten laps: 90 mm 30 s, 83 / 28, 75 / 25, 70 / 23,
+  61 / 20, 50 / 17, 39 / 13, 26 / 9, 20 / 7, 9 mm 3 s. The warning names laps 125 to 133 (the app 126
+  to 133: lap 125 takes 30.0 s, right on three quarters of 40 s).
+- **The app's own laps by the same measure as above:** the flattest tenth is not measured there, the
+  largest single step of a lap is 1.24 to 1.89 mm (79 of 121 laps over 1.2), 1.30 at the jaw.
+

@@ -76,8 +76,10 @@ the definition's own curves and are not iso-lines of any simple field (several w
 surface field (geodesic ratio, blended towards Z on the wall) was chosen for low head grazing. (Up to
 1.3.0 the extrusion followed V2's bead law exactly; since 1.3.1 it follows the shell law, see above.)
 
-**Extrusion factors as numbers, not code.** Ginger 0.21 and Weber 1.128 are the GCODE MAKER factors
-of the FH Muenster definition at 100 % flow (w x h x length). A new machine is a `MachineProfile` or a
+**Extrusion factors as numbers, not code.** Ginger 0.21 is the GCODE MAKER factor of the FH Muenster
+definition at 100 % flow (w x h x length). **Weber DXR25: 1.0** (decided 09.12.2026): of the three factors
+printed on the DXR25 on 30.11.2026 (PETG, 230 degC, 3 mm nozzle; 1.0 / 1.128 / 1.258) 1.0 gave the cleanest
+wall; 1.128 (an old Cura value of the GCODE MAKER) and 1.258 bulged. A new machine is a `MachineProfile` or a
 `.machine` text file, a cell or machine model a Rhino file with named layers: nobody has to program
 to add a machine.
 

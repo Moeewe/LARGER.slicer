@@ -1,0 +1,74 @@
+# LARGER.slicer machine: demo pellet gantry whose nozzle has a BEVELLED face (cut at 45 degrees), to print angled
+# layers without a robot. The head stays vertical; only the face of the nozzle is slanted. Nobody has printed with
+# such a nozzle yet: the values are a test set-up (09.12.2026), built on Template Pellet Gantry.
+# Copy it into Documents/LARGER/Machines, rename it, change the values. Lines that begin with # are comments.
+# The pellet extruder runs as the E axis: E = bead width x layer height x length x flow x extrusion factor.
+# Find the factor with SETUP/LARGERslicer Extrusion Factor Test.gh (Ginger One: about 0.21).
+# The guide: docs/OWN_MACHINES.md
+
+name = Demo Gantry Bevelled Nozzle
+manufacturer = Me
+kind = gantry
+# which part each axis moves: head, beam, bed or gantry (the frame that carries the beam up):
+#   X head, Y beam, Z bed     = CoreXY box, the bed goes down (Bambu X1/P1/H2, Prusa Core One, Voron Trident)
+#   X head, Y bed, Z gantry   = bed slinger, the bed runs along Y (Bambu A1, Prusa MK4)
+#   X head, Y beam, Z gantry  = big gantry, the bed stands, the frame with the beam rides up (Voron 2.4)
+#   X beam, Y head, Z gantry  = the same with the beam along Y, travelling in X (Ginger One)
+axes = X head, Y beam, Z gantry
+prefix = DGB
+extension = .gcode
+bed = 1000 x 1000 x 1000
+
+# the nozzle it carries as standard: its face is bevelled by this angle (degrees, 0 = square end, under 90).
+# Slice with the same Angle. An Installed Nozzle chosen in Print Settings wins ("... bevelled 30 degrees").
+nozzle tip = 45
+# where the bevelled face looks: -Y (default), +X, +Y, -X, or degrees about Z from -Y, counter-clockwise from above.
+# Slice leans its layers towards -Y; for +X turn its Plane by 90 degrees about Z.
+nozzle tip direction = -Y
+nozzles = 4 6 8
+
+extrusion factor = 0.21
+first layer factor = 1
+# 0 = no filament: E is the volume times the factor
+filament diameter = 0
+section = rectangle
+travel speed = 6000
+# Marlin plans on its own board: very short moves let its buffer run dry and it stutters.
+# Shorter printing moves are joined (the path moves at most 2 % of the bead width). 0 = off; Klipper does not need it.
+min move time = 50
+
+material = PETG
+# PLA 60-70, PETG 80-90
+bed temperature = 85
+fan = 60
+
+# the gantry model of the template; draw your own for the real size
+model = Template Gantry.3dm
+
+[start]
+; START CODE for {material}
+G21
+G90
+M140 S{bed}
+G28
+M190 S{bed}
+G92 E0
+M83
+; end of start code
+
+[layer]
+; layer {layer} at Z {z}
+
+# the fan stays off on the first 4 layers for adhesion (Ginger handbook); change the number in the brackets
+[after layer 4]
+M106 S{fan} ; fan {fan %} %
+
+[end]
+; END CODE
+G91
+G1 F200 Z20
+G90
+M107
+M140 S0
+M84
+; end of end code

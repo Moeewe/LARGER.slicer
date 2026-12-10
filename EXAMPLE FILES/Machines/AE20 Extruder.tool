@@ -1,5 +1,5 @@
 # LARGER.slicer tool: the AE20 pellet extruder of the Weber DXR25 on the KUKA KR120 of the FH Muenster.
-# The same values as Robot Tool > Preset "AE20 extruder". Copy into Documents/LARGER/Tools (or next to your .machine file).
+# The same values as the AE20 built into the plug-in; load it with the File input of Robot Tool. Copy into Documents/LARGER/Tools (or next to your .machine file).
 # The guide: docs/OWN_MACHINES.md, 4
 
 name = AE20_Extruder

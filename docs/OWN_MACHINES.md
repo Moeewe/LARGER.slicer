@@ -12,9 +12,11 @@ This guide takes you through four cases:
 3. [A gantry with its 3D model](#3-a-gantry-with-its-3d-model) – it moves in Printer Simulation and is checked for collisions
 4. [A robot (Robots library)](#4-a-robot-robots-library)
 
-Three templates lie in `EXAMPLE FILES/Machines/`: `Template Gantry.machine` + `Template Gantry.3dm`
-(a 300 x 300 mm filament gantry with frame, bed, Z rails, beam and head), `Template Bed Slinger.machine`
-and `Template Pellet Gantry.machine` (a 1 m pellet printer like the Ginger One, extrusion as a volume).
+The templates lie in `EXAMPLE FILES/Machines/`: `Template Gantry.machine` + `Template Gantry.3dm`
+(a 300 x 300 mm filament gantry with frame, bed, Z rails, beam and head), `Template Bed Slinger.machine`,
+`Template Pellet Gantry.machine` (a 1 m pellet printer like the Ginger One, extrusion as a volume),
+`Template Robot Cell.machine` (see 4) and the tools `Template Tool.tool` and `AE20 Extruder.tool`.
+There is no template yet for `delta`, `belt 45` or a CNC mill.
 Copy one, rename it to your printer and change the values; every line is explained in the file.
 
 ---
@@ -42,7 +44,10 @@ comments. Keys and blocks:
 | `name` | `Template Gantry` | Name of the machine (required) |
 | `manufacturer` | `Me` | Shown before the name in the list |
 | `kind` | `gantry` | How it moves: `gantry`, `bedslinger`, `delta`, `belt 45`, `robot` (see below). Default `gantry` |
-| `axes` | `X head, Y beam, Z bed` | Gantry and bed slinger: which part each axis moves: `head`, `beam`, `bed` or `gantry` (the frame that carries the beam up). `X head, Y beam, Z bed` = CoreXY box, the bed goes down (Bambu X1, P1, H2); `X head, Y bed, Z gantry` = bed slinger (Bambu A1); `X head, Y beam, Z gantry` = the bed stands, the frame with the beam rides up (Voron 2.4); `X beam, Y head, Z gantry` = the same with the beam along Y, travelling in X (Ginger One). Printer Simulation, the collision check and Plate Sequence move the model by it; without a 3D model Printer Simulation shows a stand-in of boxes. Default: what the kind does (`bedslinger`: `X head, Y bed, Z gantry`; `gantry`: `X head, Y beam, Z gantry`) |
+| `axes` | `X head, Y beam, Z bed` | Gantry and bed slinger: which part each axis moves: `head`, `beam`, `bed` or `gantry` (the frame that carries the beam up). `X head, Y beam, Z bed` = CoreXY box, the bed goes down (Bambu X1, P1, H2); `X head, Y bed, Z gantry` = bed slinger (Bambu A1); `X head, Y beam, Z gantry` = the bed stands, the frame with the beam rides up (Voron 2.4); `X beam, Y head, Z gantry` = the same with the beam along Y, travelling in X (Ginger One). `X head, Y gantry, Z beam` = a portal on floor rails: the whole portal travels in Y, the print beam rides up it in Z, the head runs along it in X (Demo Portal 45; `X gantry, Y head, Z beam` with the rails along X). Printer Simulation, the collision check and Plate Sequence move the model by it; without a 3D model Printer Simulation shows a stand-in of boxes. Default: what the kind does (`bedslinger`: `X head, Y bed, Z gantry`; `gantry`: `X head, Y beam, Z gantry`) |
+| `nozzle angle` | `45` | Gantry with a nozzle fixed at an angle: degrees from vertical, 0 to under 90. The nozzle leans towards -Y, as Slice leans its layers with `Angle` (Plane unturned). Machine G-code then expects layers that lean by the same angle and gives UNUSUAL for flat, non-planar or other angles; the collision check measures the zone round the tip along the leaning nozzle. Default 0 (vertical). A nozzle whose **face** is bevelled (the nozzle stays vertical) is set with `nozzle tip`; both add up |
+| `nozzle tip` | `45` | The nozzle the machine carries as standard has a **bevelled face**: degrees from a square end, 0 to under 90. The nozzle itself stays as the machine holds it (vertical on a gantry), only its face is slanted, so a gantry prints angled layers without a robot. Machine G-code then expects layers that lean by this angle (Slice `Angle` the same) and gives UNUSUAL for others; the collision zone still runs along the nozzle body. An Installed Nozzle chosen in Print Settings ("... bevelled 30 degrees", or a square one) wins. On a robot it gives a warning (Robot Program does not yet turn the tool back by the bevel). Default 0 |
+| `nozzle tip direction` | `-Y` | Where the bevelled face looks: `-Y` (default), `+X`, `+Y`, `-X`, or degrees about Z from -Y, counter-clockwise seen from above (`90` = `+X`). Slice leans its layers towards -Y; for another direction turn its Plane by this angle about Z. The warning says the Angle and the turn to slice with |
 | `prefix` | `TPG` | Start of the file names (at most 6 letters) |
 | `extension` | `.gcode` | File ending |
 | `bed` | `300 x 300 x 300` | Print area X x Y (x height) in mm, from 0, 0 in the front left corner of the bed |
@@ -60,14 +65,30 @@ comments. Keys and blocks:
 | `model` | `Template Gantry.3dm` | The 3D model (`.3dm` or `.obj`), relative to the `.machine` file |
 | `retract` | `0.8` | Filament printers: E pulled back before a travel of 1 mm or more, pushed forward before the next bead. 0 = off (default; pellet machines use Coasting and Prime instead) |
 | `retract speed` | `1800` | mm/min of the retraction |
+| `extruder lag` | `0.3` | s: how far the flow lags behind the screw (pellet extruders). Used when Print Tuning sets no Extruder Lag; stops and starts are planned with it. 0 = none |
+| `screw pull` | `200` | mm³: what the screw turns back at every stop and pushes forward again before the next bead. 0 = none |
+| `max screw pull` | `200` | mm³: the most a Screw Pull may be on this machine. 0 = two bead widths of bead |
+| `clearance radius` | `35` | mm: parts printed one after the other (Plate Sequence): the free circle round the nozzle that no other part may reach. 0 = known values or a careful guess |
+| `clearance height` | `25` | mm: the height from the nozzle tip to the lowest moving bar (beam, X rod), for Plate Sequence. 0 = known values or a careful guess |
+| `head` | `1 30 10 25` | The print head as Non-Planar Check sees it: tip radius, cone half angle (degrees), cone length, head radius |
 | `max volume rate` | `21` | mm³/s the hotend melts at most. Machine G-code slows the moves that would ask for more (as Max Volume Rate of Continuous Path; the lower of the two counts) |
+| `first layer min` | `1.8` | mm: the lowest first layer this machine takes; Path Check warns below it (pellet heads drag over the bed closer). 0 or left out = no limit (`min first layer` is read too) |
+| `extrusion unit` | `mm3` | The unit shown next to E in reports. Left out: `mm filament` with a filament diameter, else `E` |
+| `built-in model` | `GingerOne` | A 3D model that comes with the plug-in, drawn when `model` is empty. Today only `GingerOne` |
+| `thumbnail` | `no` | `no` = no picture of the print in the file head (for firmware that shows none, as Marlin on the Ginger). Default yes |
 | `nozzles` | `0.2 0.4 0.6 0.8` | mm: the nozzles the machine takes. Machine G-code stops a bead it cannot lay (a 5 mm pellet bead on a desktop printer: choose a Nozzle Preset) |
 | `keep free` | `0 0 18 28` | A rectangle X0 Y0 X1 Y1 of the bed the path must stay out of (repeat the line for more); a warning names the points inside |
 | `note` | `Load the filament first.` | Shown in the info of Machine and as a remark of Machine G-code |
 
+**Keys of LARGER.app.** `elephant foot`, `elephant foot layers`, `stop time` and `tools` are read by the app. The plug-in reads
+them without an error, keeps them and writes them back unchanged, so one file serves both; it does not act on them.
+**A key nobody knows is an error** in both (`unknown key 'retrakt'`): a typo must not quietly leave a machine without its
+retraction. Your own values go in `set <name> = …`.
+
 | Block | Written |
 |---|---|
 | `[start]` | before the print |
+| `[start short]` | a short start for Short Start on Machine: heat, home, load, purge line; no levelling, wiping or checks. Empty = the machine has none |
 | `[layer]` | at every layer change; `{layer}` = number of the layer (1, 2 ...), `{layer0}` = the same counted from 0, `{z}` = its height, `{percent}` = share of the layers done |
 | `[after layer 2]` | once, when layer 2 is done (e.g. the fan on); any number |
 | `[end]` | after the print |
@@ -90,6 +111,8 @@ it does not use.
 | `gantry` | yes | yes | **no** | Z, then Y with Z, then X with Y and Z |
 | `bedslinger` | yes | yes | **no** | the bed (and layer Y) moves in Y, the head in X and Z |
 | `delta` | yes | yes | **no** | only the effector (layer X) |
+| `gantry` + `nozzle angle = 45` | UNUSUAL | UNUSUAL | only at its nozzle angle (layers lean, the nozzle does not turn) | as its `axes` say (Demo Portal 45: the portal in Y, the beam in Y and Z, the head in X, Y and Z) |
+| `gantry` + `nozzle tip = 45` or Installed Nozzle "bevelled 45 degrees" | UNUSUAL | UNUSUAL | only at the bevel angle (layers lean, the head stays vertical) | as its `axes` say |
 | `belt 45` | yes, at the belt angle | **no** | only at its belt angle | as a gantry |
 | `robot` | yes | yes | yes | not by Printer Simulation: use the Robot tab (see 4) |
 
@@ -107,6 +130,7 @@ For printing a large part scaled down on a desktop printer (0.4, 0.6 or 0.8 mm n
 non-planar), `Machine` lists **Bambu Lab · P1S, P1P, X1 Carbon / X1E, A1, A1 mini, P2S, H2S, A2L**, and the
 multi-nozzle printers on one nozzle (**H2D, H2D Pro, H2C, X2D, H3C, P3C**, see below). They are
 `.machine` files inside the plug-in (`LARGERslicer/Resources/Machines`, read like your own files;
+since 2.0.21 the Ginger One (Marlin and Klipper), the plain G-code machine and the Weber DXR25 cell too;
 the `Definition` output of `Machine` shows the text, so you can save a copy and change it).
 
 **How to use them**
@@ -316,7 +340,12 @@ and what collides is drawn red even when the cell is hidden.
 Instead of wiring `Robot`, `Cell Geometry`, `External Axis` and `Robot Cell`, a `.machine` file with
 `kind = robot` can hold the cell. Connect its path (or its name in `Documents/LARGER/Machines`, or
 `Machine` with it chosen) to the **Machine** input of `Robot Cell`. Template:
-`EXAMPLE FILES/Machines/Template Robot Cell.machine`.
+`EXAMPLE FILES/Machines/Template Robot Cell.machine`. Built in: **Weber DXR25 (FH Muenster)** (KR120 R2700-2,
+cell FH Muenster, AE20, factor 1.0): give its name at Machine, or choose it in `Machine`.
+
+The extrusion keys of the file (`extrusion factor`, `section`, `extrusion unit`, `extruder lag`, `screw pull` ...)
+go with the cell to `Robot Program`: it writes the XE values with them, as `Machine G-code` takes the profile of
+its machine. Robot Program's report says so when the toolpath carries another profile.
 
 | Key | Example | Meaning |
 |---|---|---|
@@ -332,8 +361,14 @@ Instead of wiring `Robot`, `Cell Geometry`, `External Axis` and `Robot Cell`, a 
 | `home` | `0 -90 90 0 0 0` | The home position: six axis angles A1 ... A6 in degrees, as on the pendant (KUKA HOME). The print starts in the pose nearest to it, and the KRL program drives there first and last |
 | `start config` | `wrist` | How the arm starts, as the flags of the Robots plug-in: `none`, `shoulder` (A1 turned round, the arm reaches over its back), `elbow` (elbow down), `wrist` (A5 negative), several with spaces, or `0` ... `7`. Empty = free |
 | `tool` | `AE20 Extruder` | A `.tool` file (see below), next to the `.machine` file or in `Documents/LARGER/Tools` |
-| `axis E1` | `rail dir 1 0 0 range 0 6000 speed 1000` | A rail: the way the robot moves, range in mm, speed in mm/s; optional `offset`, `smoothing`, `size` |
-| `axis E2` | `turntable at 2000 0 700 range -360 360 speed 90 coupled` | A turntable: centre, optional `up x y z` (its axis), range in degrees, speed in degrees/s; optional `endless`, `coupled`, `machine 2`, `offset`, `smoothing`, `size` |
+| `axis E2` | `rail dir 1 0 0 range 0 6000 speed 1000` | A rail: the way the robot moves, range in mm, speed in mm/s; optional `offset`, `smoothing`, `size`. The name after `axis` is the axis of your controller that drives it (KUKA `E1` ... `E6`) |
+| `axis E3` | `turntable at 2000 0 700 range -360 360 speed 90 coupled` | A turntable: centre, optional `up x y z` (its axis), range in degrees, speed in degrees/s; optional `endless`, `coupled`, `machine 2`, `offset`, `smoothing`, `size` |
+| `controller axis E1` | `AE20 extruder screw` | An axis of the controller that something else already drives. No rail or turntable may take it: Robot Cell stops with an error. On the Weber DXR25 (KUKA KRC5) `E1` drives the screw of the AE20 |
+
+LARGER never assumes which controller axis drives a rail or turntable. On many cells `E1` is already the
+extruder, so a rail that silently took `E1` would turn the screw. A rail or turntable without a name (empty
+`Name` on `External Axis`) can be shown and simulated, but `Robot Program` writes no KRL program for it and
+says which axis is missing. Two axes with the same name, or one on a `controller axis`, stop `Robot Cell`.
 
 Every key is optional; what is missing is taken as `Robot Cell` takes it without the file, and
 `Info` says where each part came from. `Info` also says in words where the robot's front and top point,

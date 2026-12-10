@@ -37,6 +37,7 @@ The tab is grouped by exposure, in the order a definition runs.
 | Walls & fill | Walls (Walls) | Wall centre lines one bead spacing apart; Position inside, centred or outside (with Outside the extra walls go outward) | Layers, Settings, Count, Position |
 | Walls & fill | Bottom Fill (Bottom) | Solid bottom (and with Top Layers a closed top) as one line | Layers, Settings, Count, Pattern, Angle, Top Layers |
 | Walls & fill | Infill Ribs (Ribs) | Ribs square to the wall or along drawn curves (filters crossing curves itself) | Layers, Settings, Locations, Spacing, Depth, Meet, Stagger |
+| Walls & fill | Infill Sketch (Sketch) | Draw your infill: curves drawn in top view become ribs along them, in the one wall line | Layers, Settings, Sketch, Meet, Stagger |
 | Walls & fill | Infill Cells (Cells) | Honeycomb or grid cells as part of the one line | Layers, Settings, Pattern, Cell Size, Angle, Origin, Stretch |
 | Walls & fill | Infill Wave (Wave) | Wave, truss or meander along the wall; passes the layers through with a warning when Depth is too small | Layers, Settings, Shape, Wavelength, Depth, Origin, Meet |
 | Walls & fill | Infill Chambers (Chambers) | A band of closed chambers (boxes or truss) along the inside of the wall | Layers, Settings, Shape, Length, Depth |
@@ -70,8 +71,7 @@ The tab is grouped by exposure, in the order a definition runs.
 | Curve tools | Curve Wall and Zigzag · Curve Continuous Infill · Curve Fill Zigzag · Curve Fill Cells | Fills of your own boundary curves | Curve / Boundary, Print Width, Holes |
 | Curve tools | Curve Join and Order · Curve Uncross | Joining, ordering and untangling your own curves | Curves |
 
-Hidden on the Slicer tab: Ginger G-code (use Machine + Machine G-code), Infill Sketch (now in
-Infill Ribs), Slice Options.
+Hidden on the Slicer tab: Ginger G-code (use Machine + Machine G-code), Slice Options.
 
 Obscure on the Slicer tab (search only): Align Curves, Alternate Curves, Join Open Contours,
 Curve Continuous Path, Curve Fill Contour, Curve Fill Euler, Curve Fill Cross Lines, Curve Bridge

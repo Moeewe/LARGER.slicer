@@ -34,7 +34,7 @@ auch außerhalb von Rhino getestet werden kann.
   nie unter Min Speed. Geschwindigkeiten werden in mm/s eingegeben (50 mm/s = F3000).
 - Skirt zuerst, am Ende eine Abfahrt ohne Extrusion seitlich weg vom Teil.
 - E je Maschine: Ginger One (Marlin) E = 0,21 x Breite x Höhe x Länge; Weber DXR25 `XE=[Wert*P1]`
-  mit Faktor 1,128; das Ginger-Handbuch erreicht mit „Filamentdurchmesser 2,5 mm“ in einem
+  mit Faktor 1,0 (gedruckt 30.11.2026; der alte Cura-Wert 1,128 wölbte sich); das Ginger-Handbuch erreicht mit „Filamentdurchmesser 2,5 mm“ in einem
   Filament-Slicer dasselbe auf 3 % genau.
 
 **Der Referenzdruck.** Der Kopf UNIKAT HEAD V2 (Ginger One, 2024) wurde aus seinem G-Code

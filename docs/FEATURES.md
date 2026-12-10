@@ -1,8 +1,10 @@
 # LARGER.slicer – features
 
 Content basis for the website. Every item is backed by a component or the changelog. Status:
-**released** = in 2.0.5 (the version on the Rhino package server and on GitHub), **next** = the version after it, on the branch
-`bugfixes-1.3.2` ("[Unreleased]" in `LARGERslicer/CHANGELOG.md`, not released yet), **idea** = not built yet.
+**released** = in 2.0.20 (the latest version in `LARGERslicer/CHANGELOG.md`), **next** = on `main` under "[Unreleased]" in
+the changelog, not released yet, **idea** = not built yet. The lists below were written up to 2.0.5 and do not yet name every
+later component (Formwork tab, Curve tools, DXR second row, Fit to Machine, Model Check, Plate Layout/Sequence, Screen Pattern …):
+the changelog is the full record (audit 2026-12-09).
 
 ## What it is
 
@@ -65,13 +67,17 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Non-planar layers along a guide surface, multi-axis along a guide curve, angled (45°) printing with sacrificial start/end layers | Slice | released |
 | Follow the surface: rings on the part's surface as the printed head of 2024, with the measured bead law | Slice | released |
 | Walls inside, centred or outside; bottom and top fill (zigzag, Fermat spiral) | Walls, Bottom Fill | released |
-| Infill as part of the one line: ribs, honeycomb/grid cells, waves/truss/meander, chambers, drawn infill | Infill Ribs, Infill Cells, Infill Wave, Infill Chambers (Infill Sketch hidden from 2.0.5: Infill Ribs takes the curves) | released |
+| Infill as part of the one line: ribs, honeycomb/grid cells, waves/truss/meander, chambers, drawn infill | Infill Ribs, Infill Sketch, Infill Cells, Infill Wave, Infill Chambers | released |
 | Infill without the wall: the infill alone as its own path (ends open at the wall or closed), or wall and infill as two paths in one file | Split Infill, Join Paths | built, checked in Grasshopper 1, Grasshopper 2 untested, not printed |
 | One continuous path: layered or spiral, seam modes, bridges between shells, min layer time, max volume rate | Continuous Path | released |
 | Round corners, skirt, brim and exit move | Round Corners, Start and End | released |
 | Textures in the wall (knit, pixels, ribs, waves, loops, a picture) | Surface Pattern | released |
 | Nets and woven walls from a shell: laps that swing up and down (open meshes, knots) or sideways (woven), drift, hooks (curl), knot blobs, round free strands | Fishnet | new in 2.0.7, tested in G-code, first prints on the X1C |
+| Cavities without modelling walls or mid-surfaces: rough closed bodies (or a grid of rooms, rooms along curves, at points, channels) cut out of every layer in 2D, minimum wall to the outside also above and below, self-supporting pointed roofs, Max Wall hollows out every thicker place (an even shell from any shape); walls of rooms side by side joined into one line by bridges | Cavity Rooms, Cavities, Quick Start example 12 | built, checked in the core in Rhino 9, not on the canvas, not printed |
 | Model check for centre surface models (Continuous Toolpath Model): crossings, T-joints, surfaces closer than 0.8 bead widths, pieces per layer, small holes (bridged with a drill dent on request) | Model Check | next |
+| Offset along the normals: surfaces, Breps, SubDs and meshes moved square to the surface by one or several distances (along, against, both sides), sharp or round corners on Breps; Solid gives the wall between surface and offset (closed parts: a hollow shell); offsets that would fold through a tight bend are measured and left out with a warning | Offset Along Normals | next; checked in a Rhino 9 slot (core and the Grasshopper 1 component in a document in memory), not on the canvas by hand, Grasshopper 2 built but not run |
+| Continuous Model: skin and ribs (centre surfaces, also SubD) joined into one Continuous Toolpath Model: every rib a fold 0.8 to 0.9 bead widths wide that turns back at its free end, ribs on ribs (branched folds), crossing ribs split into two folds, a rib from skin to skin or a ring of ribs opened at one end (End Gap), corners rounded; checks with sections that every layer is one line | Continuous Model | next; checked in a Rhino 9 slot on 9 test models (box, facade, SubD tube, leaning curved rib, tree, cell ring, X, 2 x 3 grid): one line in every tested layer, sections drawn and looked at; not sliced with Slice, not printed, not on the canvas by hand, Grasshopper 2 built but not run |
+| Mid Surfaces: a print path (Continuous Path) back to smooth NURBS mid surfaces, one per wall piece between corners and web joints and one per infill web, u along the bead and v over the layers, common edges shared exactly; thickness per surface from the bead width (bead width, same volume or narrowest place), joints as curves, touching walls as point pairs, thickened bodies to look at; print plane to use plane turns the part into its position of use | done |
 | Self-supporting check, envelope and best build angle; support fins | Self Support Check, Self Supporting Envelope, Best Angle, Support Fins | released |
 | Curve tools: continuous fills from your own outlines | Curve Fill …, Curve Continuous Path, Curve Bridge … | released |
 | Extrusion and speed from the local layer height and bead width | Extrusion and Speed | released |
@@ -99,6 +105,7 @@ path: no stops, no travel moves, checked before it reaches the machine.
 
 | Feature | Components | Status |
 |---|---|---|
+| Open formwork box of five boards from its inner size: boards built and laid flat with dimensions, bill of materials, cut sheet (PDF) and CSV | Formwork - Box | built 09.12.2026, unreleased |
 | Zigzag 3D milling with outline, cutter database, PLT (HP-GL) for Zünd Cut Center | CNC - Program, CNC - Cutter Selector (hidden from 2.0.5; old files open) | released |
 | Board workflow (formwork): orient, split into layers, milling depth, raw block, fixtures, bill of materials, export | Formwork tab (CNC Utilities 01–08 up to 2.0.4) | released |
 | Rough and finish a height model: rings in levels, ball finishing in three axes at once, cut out with tabs, skin or slope; tool change from the magazine; time estimate | CNC - Plate, CNC - Cutter, CNC - Rough and Finish | released |
@@ -116,16 +123,27 @@ path: no stops, no travel moves, checked before it reaches the machine.
 | Paths of one's own for the Zünd: cutter, feed and depth per curve, feed per point, PLT | CNC - Own Path | next |
 | Cutting data as .mill files (material x cutter: RPM, feed, plunge, finishing feed, step down, stepover; depth per pass by diameter), from the Zünd router table; own files in Documents/LARGER/Milling (docs/MILLING_DATA.md) | CNC - Plate, CNC - Cutting Data, CNC - Rough and Finish, CNC - Easy Mill | next |
 | Infill Ribs filters crossing drawn curves (rows Spacing and Meet) | Infill Ribs | released |
+| Draw your own infill as its own step again: curves drawn in top view become ribs in the one line (also in LARGER.app as Drawn infill) | Infill Sketch | next (on the tab again, GH canvas test open) |
 | Bottom Fill closes the top (Top Layers) | Bottom Fill | released |
 | Design Rules from the Print Settings (CO90 exactly as Walls prints it), output Layer Range | Design Rules | released |
 | One bead-height limit in Non-Planar Check and Multi-Axis Check (0.8 x bead width), NaN for unmeasured points, Path Heat greys them | Non-Planar Check, Multi-Axis Check, Path Heat | released |
 | Real contours of non-planar layers from Layers to Curves; Curves to Layers with First Layer Height | Layers to Curves, Curves to Layers | released |
 | UR safety: TCP of an own tool or the AE20 turned the right way, upload only of an OK program, approach in the simulated configuration, wrist singularity and joint speed checks, what is not checked named in the report | Robot Tool, Robot Program, Robot Cell, Robot | released |
 | G-code: moves down onto the part at print speed; Machine G-code warns when the machine's profile replaces the one in Print Settings | Machine G-code | released |
-| Weber DXR25 profile (1.128) with the AE20 when the toolpath carries the Ginger or a filament profile | Robot Program, Toolpath to Robot Lines | released |
+| Weber DXR25 profile (1.0) with the AE20 when the toolpath carries the Ginger or a filament profile | Robot Program, Toolpath to Robot Lines | released |
 | G-code to DXR: connected Machine Settings win over the G-code header and keep the Fan Schedule | G-code to DXR | released |
 | Tabs tidied: Formwork tab, a second DXR row, Save Text File on Export; little-used tools hidden or search-only (old files open) | – | released |
 | Grasshopper 2: Formwork, CAD Package Export, Path Heat, DXR tools, Print Tuning; Quick Start with Control Panel and Result per example | Grasshopper 2 plug-in | released |
+
+## Wishes from the old house definition
+
+Found in the corrected V1 file (audit 09.12.2026); not built, values not taken over (they were for factor 1.128):
+
+- **Material weight and time** next to the result (V1: density 1.24 g/cm³ x volume, print time).
+- **Non-planar end**: only the last layers follow the surface (V1 toggle "non planar end"); today possibly with a guide in Slice, untested.
+- **Seam adaptive**: the seam moves with the shape (V1 slicing mode "Seam Adaptive [beta]").
+- **Adaptive bead width with min/max** and "automatic thickening" in the slicer itself (partly in DXR Variable Width).
+- **Open seam** with length and bulge (V1: 3 / 3 mm, bulge 0.4).
 
 ## Good for a "Version 2.0" story
 
