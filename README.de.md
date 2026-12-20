@@ -207,7 +207,7 @@ Die Grenze für Überhänge ergibt sich aus der Bahn: Eine Bahn darf um `Factor`
 - `Min Layer Time` (s, 0 = aus): Lagen, die schneller fertig wären, werden langsamer gedruckt, mit einer Geschwindigkeit pro Lage, nie unter Min Speed. Etwa 60 s passen zu vielen großen Granulatdrucken.
 - `Short Lap Time` (s, 0 = Min Layer Time): die Mindestzeit für kurze Runden, kürzer als min + 0,7464 x (max - min) aller Rundenlängen, mit einem Übergang über 5 Runden, wie beim 2024 gedruckten Kopf (Min Layer Time 35 s, Short Lap Time 40 s).
 - Ecken und gerade Kanten bleiben, wo die Wand ist; die Nahtrampe läuft entlang der Wand und schneidet keine Ecke ab. Skirt- und Brim-Ringe enden eine Bahnbreite vor ihrem Anfang und gehen rechtwinklig in den nächsten Ring über, der innerste läuft in den Anfang des Teils.
-- `Max Volume Rate` (mm³/s, 0 = aus): Bewegungen, die mehr vom Extruder verlangen würden, laufen langsamer. Der Ginger One schafft etwa 330 mm³/s.
+- `Max Volume Rate` (mm³/s, 0 = aus): Bewegungen, die mehr vom Extruder verlangen würden, laufen langsamer. Der Ginger One schafft etwa 225 mm³/s (1 kg/h PLA).
 - `Skin Thickness` (mm, 0 = Lagenhöhe, nie unter 0,4 x Lagenhöhe): nur non-planar. Wo die Runden vor allem seitlich wandern (Scheitel, unter dem Kinn), bekommt die Bahn seitlichen Schritt x Skin Thickness / Bahnbreite statt des (kleinen) senkrechten Abstands.
 
 **`Path Check`**: Eingang `Min Layer Time` (s, 0 = der Wert von `Continuous Path`) und Ausgang `Layer Times` (s pro Lage). Für zu kurze Lagen nennt der Bericht drei Abhilfen: langsamer drucken, mehrere Teile nebeneinander, oder als letzte Möglichkeit eine Pause.

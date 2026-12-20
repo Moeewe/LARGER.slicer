@@ -86,7 +86,7 @@ Speeds are entered in **mm/s** and kept in **mm/min** (the F of G-code and DXR):
     first layer counts by its length but does not set min and max (`PathEngine.LayerTargets`);
   - **Max Volume Rate** (mm³/s): no move asks the extruder for more,
     `F = min(F_layer, MaxVolumeRate x 60 / (bead section x Flow))`, never below Min Speed (the
-    Ginger gives about 330 mm³/s).
+    Ginger gives about 225 mm³/s).
   - **Overhang Control** (rule R9, section 10.2): a wall move over a steep overhang runs slower than
     its layer, down to 60 %. The one place where F changes inside a layer besides Max Volume Rate;
     the change is spread over ten bead widths like every other (`SmoothSpeed`).

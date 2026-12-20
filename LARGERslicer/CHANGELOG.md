@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.23] - 2026-12-20
+
+With everything of the local test build 2.0.22 below (Render Export, Mid Surfaces fix).
+
+### Changed: the Ginger One melts 225 mm3/s, not 330 (20.12.2026)
+- The Ginger One (Marlin and Klipper) now slows down at 225 mm3/s, about 1 kg/h of PLA (owner, 20.12.2026: the extruder gave about 1 kg/h; the maker names up to 2 kg/h). Before it was 330 mm3/s. A 5 x 2 mm bead now runs at 22 mm/s at most, an 8 x 2.5 mm bead at 11 mm/s. The help of Max Volume Rate, the README and Quick Start example 07 say the same value. LARGER.app has the same limit for its Ginger One.
+- Why: a Ginger file of 14.05.2025 (5 x 2.5 mm at 58.5 mm/s, printed 8 mm wide) asked for about 1170 mm3/s and had to be slowed down by hand at the machine. The value is a memory, not a measurement: LargerCalibrate > Volume finds the real one.
+
+## [2.0.22] - 2026-12-12 (local test build, not published)
+
+### Fixed: Mid Surfaces smoothing (12.12.2026)
+- The smoothing of the control net only takes rows for the free control points; before, two extra rows pulled the first and last free points towards twice the end point, so the fit depended on where the part lies.
+
+### Added: Render Export, the printed lines as meshes and OBJ for rendering (10.12.2026)
+Asked for: a way to export the 3D paths for rendering.
+- `RenderExport` (Toolpaths): every printed run as a closed tube with the bead section of the viewport (`LineLook.BeadSection`: bead width x layer height, flat on top and below, round sides, the nozzle on top, the tool axis as up), with flat end caps; one mesh per layer and role. OBJ + MTL in mm, one object per layer (for build-up animations), one material per role; Y up by default (Blender, KeyShot, Cinema 4D), Z up as an option.
+- Component `Render Export` (GH1 and GH2, Output): Meshes and Roles as a tree per layer, Sides (4-32), Save writes `<Name> render.obj` + `.mtl`. The same model as LARGER.app's "3D for rendering".
+- **Checked 12.12. in Rhino 9:** core flat and with a 45° tool axis (79 meshes, all valid and closed), OBJ opened in Blender upright with its materials; the GH1 component in a private document (tree per layer, roles, Save wrote the OBJ). **Not checked:** the GH2 component on a canvas; Rhino 7/8 and Windows only built.
+
 ## [2.0.21] - 2026-12-10
 
 ### Added: heat check, Temperature Check and Temperature Control (09.12.2026)
